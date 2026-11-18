@@ -1,0 +1,58 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.example.env
+环境说明.txt
+说明.txt
+ftp_sync.py
+
+# Runtime and user data
+runtime/*
+!runtime/.gitignore
+public/uploads/*
+!public/uploads/.gitignore
+public/images/
+public/sitemap.xml
+
+# Dependencies
+vendor/
+node_modules/
+
+# IDE and agent tools
+.idea/
+.vscode/
+.continue/
+.agents/
+*.swp
+*.swo
+
+# Operating systems
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Project-local notes and temporary diagnostics
+个人博客 CMS 系统协同开发说明文档.md
+server-snapshot/
+console_temp.php
+diag*.php
+public/diag.php
+ftp_*.ps1
+*.ps1
+migrate*.php
+test_api.php
+test_*.php
+insert_ai_menus.sql
+thinkphp/
+app/common/assets/fonts/
+
+# Server verification and access-control files
+public/.user.ini
+public/.well-known/
+public/MP_verify_*
+public/baidu_verify_*
+
+# Logs and temporary downloads
+*.log
+*.part
