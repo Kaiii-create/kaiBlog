@@ -40,131 +40,169 @@ function htmlValue(string $value): string
 
 $defaultSiteUrl = ($https ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? '127.0.0.1');
 $requirements = [
-    'PHP >= 8.0' => PHP_VERSION_ID >= 80000,
-    'PDO MySQL' => extension_loaded('pdo_mysql'),
-    'Mbstring' => extension_loaded('mbstring'),
-    'OpenSSL' => extension_loaded('openssl'),
-    'cURL' => extension_loaded('curl'),
-    'Fileinfo' => extension_loaded('fileinfo'),
-    'SimpleXML' => extension_loaded('simplexml'),
+    'PHP 8.0 或更高版本' => PHP_VERSION_ID >= 80000,
+    'PDO MySQL 扩展' => extension_loaded('pdo_mysql'),
+    'Mbstring 扩展' => extension_loaded('mbstring'),
+    'OpenSSL 扩展' => extension_loaded('openssl'),
+    'cURL 扩展' => extension_loaded('curl'),
+    'Fileinfo 扩展' => extension_loaded('fileinfo'),
+    'SimpleXML 扩展' => extension_loaded('simplexml'),
     '项目根目录可写' => is_writable($root),
-    'runtime 可写' => is_dir($root . '/runtime') && is_writable($root . '/runtime'),
-    '安装脚本存在' => is_file($root . '/database/install.sql'),
+    'runtime 目录可写' => is_dir($root . '/runtime') && is_writable($root . '/runtime'),
+    'uploads 目录可写' => is_dir($root . '/public/uploads') && is_writable($root . '/public/uploads'),
+    '安装 SQL 文件存在' => is_file($root . '/database/install.sql'),
 ];
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$installed) {
+$step = $installed ? 4 : (!empty($_SESSION['install_environment']) ? 3 : (!empty($_SESSION['install_accepted']) ? 2 : 1));
+if (!$installed && isset($_GET['step'])) {
+    $requestedStep = (int)$_GET['step'];
+    if ($requestedStep === 1) {
+        unset($_SESSION['install_accepted'], $_SESSION['install_environment']);
+        $step = 1;
+    } elseif ($requestedStep === 2 && !empty($_SESSION['install_accepted'])) {
+        unset($_SESSION['install_environment']);
+        $step = 2;
+    }
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
+    $action = inputValue('action');
     if (!hash_equals($_SESSION['install_token'], inputValue('token'))) {
         $errors[] = '页面已过期，请刷新后重试。';
-    }
-    foreach ($requirements as $label => $passed) {
-        if (!$passed) {
-            $errors[] = '环境检查未通过：' . $label;
+    } elseif ($action === 'accept') {
+        $step = 1;
+        if (inputValue('agree') !== '1') {
+            $errors[] = '请先阅读并同意开源协议。';
+        } else {
+            $_SESSION['install_accepted'] = true;
+            unset($_SESSION['install_environment']);
+            $step = 2;
         }
-    }
-
-    $host = inputValue('db_host', '127.0.0.1');
-    $port = inputValue('db_port', '3306');
-    $database = inputValue('db_name', 'kaiblog');
-    $username = inputValue('db_user', 'root');
-    $password = inputValue('db_password');
-    $siteName = inputValue('site_name', 'KaiBlog');
-    $siteUrl = rtrim(inputValue('site_url', $defaultSiteUrl), '/');
-    $adminName = inputValue('admin_name', 'admin');
-    $adminPassword = inputValue('admin_password');
-
-    if (!preg_match('/^[A-Za-z0-9_]+$/', $database)) {
-        $errors[] = '数据库名只能包含字母、数字和下划线。';
-    }
-    if (!ctype_digit($port) || (int)$port < 1 || (int)$port > 65535) {
-        $errors[] = '数据库端口不正确。';
-    }
-    if ($siteName === '' || mb_strlen($siteName) > 100) {
-        $errors[] = '站点名称不能为空，且不能超过 100 个字符。';
-    }
-    if (!filter_var($siteUrl, FILTER_VALIDATE_URL) || !preg_match('#^https?://#i', $siteUrl)) {
-        $errors[] = '站点地址必须是有效的 HTTP 或 HTTPS 地址。';
-    }
-    if (!preg_match('/^[A-Za-z0-9_]{3,32}$/', $adminName)) {
-        $errors[] = '管理员账号需为 3–32 位字母、数字或下划线。';
-    }
-    if (strlen($adminPassword) < 10 || strlen($adminPassword) > 72) {
-        $errors[] = '管理员密码长度需为 10–72 个字符。';
-    }
-
-    if (!$errors) {
-        try {
-            $pdo = new PDO(
-                "mysql:host={$host};port={$port};charset=utf8mb4",
-                $username,
-                $password,
-                [
-                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                    PDO::ATTR_TIMEOUT => 10,
-                ]
-            );
-            $pdo->exec("CREATE DATABASE IF NOT EXISTS `{$database}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
-            $pdo->exec("USE `{$database}`");
-            $statement = $pdo->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = ?');
-            $statement->execute([$database]);
-            if ((int)$statement->fetchColumn() > 0) {
-                throw new RuntimeException('目标数据库不为空。为避免覆盖数据，请使用一个全新的空数据库。');
+    } elseif ($action === 'environment') {
+        $step = 2;
+        if (empty($_SESSION['install_accepted'])) {
+            $errors[] = '请先确认开源协议。';
+            $step = 1;
+        } elseif (in_array(false, $requirements, true)) {
+            $errors[] = '仍有环境检查未通过，请修复后继续。';
+        } else {
+            $_SESSION['install_environment'] = true;
+            $step = 3;
+        }
+    } elseif ($action === 'install') {
+        $step = 3;
+        if (empty($_SESSION['install_accepted']) || empty($_SESSION['install_environment'])) {
+            $errors[] = '请按步骤完成协议确认和环境检测。';
+            $step = empty($_SESSION['install_accepted']) ? 1 : 2;
+        }
+        foreach ($requirements as $label => $passed) {
+            if (!$passed) {
+                $errors[] = '环境检查未通过：' . $label;
             }
-            $sql = file_get_contents($root . '/database/install.sql');
-            if ($sql === false) {
-                throw new RuntimeException('无法读取 database/install.sql。');
-            }
-            $sql = preg_replace('/^--.*(?:\r?\n|$)/m', '', $sql) ?? $sql;
-            foreach (preg_split('/;[ \t]*(?:\r?\n|$)/', $sql) ?: [] as $sqlStatement) {
-                if (trim($sqlStatement) !== '') {
-                    $pdo->exec($sqlStatement);
-                }
-            }
-            $statement = $pdo->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = ?');
-            $statement->execute([$database]);
-            if ((int)$statement->fetchColumn() !== 43) {
-                throw new RuntimeException('数据表数量校验失败，请删除本次新建的空库后重试。');
-            }
+        }
 
-            $statement = $pdo->prepare('SELECT COUNT(*) FROM admins WHERE username = ? AND deleted_at IS NULL');
-            $statement->execute([$adminName]);
-            if ((int)$statement->fetchColumn() > 0) {
-                throw new RuntimeException('管理员账号已存在，请更换账号。');
-            }
-            $statement = $pdo->prepare('INSERT INTO admins (username, nickname, password, role, status, created_at, updated_at) VALUES (?, ?, ?, ?, 1, NOW(), NOW())');
-            $statement->execute([$adminName, $adminName, password_hash($adminPassword, PASSWORD_DEFAULT), 'admin']);
-            $adminId = (int)$pdo->lastInsertId();
-            $statement = $pdo->prepare('INSERT INTO admin_roles (admin_id, role_id, created_at) VALUES (?, 1, NOW())');
-            $statement->execute([$adminId]);
+        $host = inputValue('db_host', '127.0.0.1');
+        $port = inputValue('db_port', '3306');
+        $database = inputValue('db_name', 'kaiblog');
+        $username = inputValue('db_user', 'root');
+        $password = inputValue('db_password');
+        $siteName = inputValue('site_name', 'KaiBlog');
+        $siteUrl = rtrim(inputValue('site_url', $defaultSiteUrl), '/');
+        $adminName = inputValue('admin_name', 'admin');
+        $adminPassword = inputValue('admin_password');
+        $adminPasswordConfirm = inputValue('admin_password_confirm');
 
-            $statement = $pdo->prepare('UPDATE system_configs SET config_value = ? WHERE config_key = ?');
-            $statement->execute([$siteName, 'site_name']);
-            $statement->execute([$siteUrl, 'seo_site_url']);
-            $statement->execute([$siteName, 'seo_home_title']);
+        if (!preg_match('/^[A-Za-z0-9_]+$/', $database)) {
+            $errors[] = '数据库名只能包含字母、数字和下划线。';
+        }
+        if (!ctype_digit($port) || (int)$port < 1 || (int)$port > 65535) {
+            $errors[] = '数据库端口不正确。';
+        }
+        if ($siteName === '' || mb_strlen($siteName) > 100) {
+            $errors[] = '站点名称不能为空，且不能超过 100 个字符。';
+        }
+        if (!filter_var($siteUrl, FILTER_VALIDATE_URL) || !preg_match('#^https?://#i', $siteUrl)) {
+            $errors[] = '站点地址必须是有效的 HTTP 或 HTTPS 地址。';
+        }
+        if (!preg_match('/^[A-Za-z0-9_]{3,32}$/', $adminName)) {
+            $errors[] = '管理员账号需为 3–32 位字母、数字或下划线。';
+        }
+        if (strlen($adminPassword) < 10 || strlen($adminPassword) > 72) {
+            $errors[] = '管理员密码长度需为 10–72 个字符。';
+        }
+        if ($adminPassword !== $adminPasswordConfirm) {
+            $errors[] = '两次输入的管理员密码不一致。';
+        }
 
-            $env = "APP_DEBUG = false\n\n[APP]\nDEFAULT_TIMEZONE = Asia/Shanghai\n\n[DATABASE]\n"
-                . "TYPE = mysql\nHOSTNAME = " . iniValue($host) . "\nDATABASE = " . iniValue($database) . "\n"
-                . "USERNAME = " . iniValue($username) . "\nPASSWORD = " . iniValue($password) . "\n"
-                . "HOSTPORT = " . iniValue($port) . "\nCHARSET = utf8mb4\nDEBUG = false\nPREFIX = \"\"\n\n"
-                . "[SECURITY]\nJWT_SECRET = " . iniValue(bin2hex(random_bytes(32))) . "\n";
-            $handle = fopen($envFile, 'x');
-            if ($handle === false) {
-                throw new RuntimeException('无法创建 .env；请检查是否已经完成安装。');
-            }
+        if (!$errors) {
             try {
-                if (fwrite($handle, $env) === false) {
-                    throw new RuntimeException('无法写入 .env。');
+                $pdo = new PDO(
+                    "mysql:host={$host};port={$port};charset=utf8mb4",
+                    $username,
+                    $password,
+                    [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 10]
+                );
+                $pdo->exec("CREATE DATABASE IF NOT EXISTS `{$database}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+                $pdo->exec("USE `{$database}`");
+                $statement = $pdo->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = ?');
+                $statement->execute([$database]);
+                if ((int)$statement->fetchColumn() > 0) {
+                    throw new RuntimeException('目标数据库不为空。为避免覆盖数据，请使用一个全新的空数据库。');
                 }
-            } finally {
-                fclose($handle);
+                $sql = file_get_contents($root . '/database/install.sql');
+                if ($sql === false) {
+                    throw new RuntimeException('无法读取 database/install.sql。');
+                }
+                $sql = preg_replace('/^--.*(?:\r?\n|$)/m', '', $sql) ?? $sql;
+                foreach (preg_split('/;[ \t]*(?:\r?\n|$)/', $sql) ?: [] as $sqlStatement) {
+                    if (trim($sqlStatement) !== '') {
+                        $pdo->exec($sqlStatement);
+                    }
+                }
+                $statement = $pdo->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = ?');
+                $statement->execute([$database]);
+                if ((int)$statement->fetchColumn() !== 43) {
+                    throw new RuntimeException('数据表数量校验失败，请删除本次新建的空库后重试。');
+                }
+
+                $statement = $pdo->prepare('INSERT INTO admins (username, nickname, password, role, status, created_at, updated_at) VALUES (?, ?, ?, ?, 1, NOW(), NOW())');
+                $statement->execute([$adminName, $adminName, password_hash($adminPassword, PASSWORD_DEFAULT), 'admin']);
+                $adminId = (int)$pdo->lastInsertId();
+                $statement = $pdo->prepare('INSERT INTO admin_roles (admin_id, role_id, created_at) VALUES (?, 1, NOW())');
+                $statement->execute([$adminId]);
+
+                $statement = $pdo->prepare('UPDATE system_configs SET config_value = ? WHERE config_key = ?');
+                $statement->execute([$siteName, 'site_name']);
+                $statement->execute([$siteUrl, 'seo_site_url']);
+                $statement->execute([$siteName, 'seo_home_title']);
+
+                $env = "APP_DEBUG = false\n\n[APP]\nDEFAULT_TIMEZONE = Asia/Shanghai\n\n[DATABASE]\n"
+                    . "TYPE = mysql\nHOSTNAME = " . iniValue($host) . "\nDATABASE = " . iniValue($database) . "\n"
+                    . "USERNAME = " . iniValue($username) . "\nPASSWORD = " . iniValue($password) . "\n"
+                    . "HOSTPORT = " . iniValue($port) . "\nCHARSET = utf8mb4\nDEBUG = false\nPREFIX = \"\"\n\n"
+                    . "[SECURITY]\nJWT_SECRET = " . iniValue(bin2hex(random_bytes(32))) . "\n";
+                $handle = fopen($envFile, 'x');
+                if ($handle === false) {
+                    throw new RuntimeException('无法创建 .env；请检查是否已经完成安装。');
+                }
+                try {
+                    if (fwrite($handle, $env) === false) {
+                        throw new RuntimeException('无法写入 .env。');
+                    }
+                } finally {
+                    fclose($handle);
+                }
+                @chmod($envFile, 0600);
+                if (file_put_contents($lockFile, date(DATE_ATOM), LOCK_EX) === false) {
+                    throw new RuntimeException('安装已完成，但无法写入安装锁；请手动创建 runtime/install.lock。');
+                }
+                unset($_SESSION['install_accepted'], $_SESSION['install_environment']);
+                $success = true;
+                $installed = true;
+                $step = 4;
+            } catch (Throwable $e) {
+                $errors[] = $e->getMessage();
             }
-            @chmod($envFile, 0600);
-            if (file_put_contents($lockFile, date(DATE_ATOM), LOCK_EX) === false) {
-                throw new RuntimeException('安装已完成，但无法写入安装锁；请手动创建 runtime/install.lock。');
-            }
-            $success = true;
-            $installed = true;
-        } catch (Throwable $e) {
-            $errors[] = $e->getMessage();
         }
     }
 }
@@ -175,39 +213,67 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$installed) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>KaiBlog 安装向导</title>
     <style>
-        *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:40px 20px;background:#0b1124;color:#dbe7ff;font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{max-width:860px;margin:auto}.brand{display:flex;align-items:center;gap:16px;margin-bottom:24px}.logo{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#2f6bff;color:#fff;font-size:28px;font-weight:800}.brand h1{margin:0;font-size:28px}.brand p{margin:2px 0 0;color:#8fa3c8}.card{padding:28px;border:1px solid #243458;border-radius:20px;background:#111c36;box-shadow:0 20px 60px #0004}.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:26px}.check{padding:9px 12px;border-radius:9px;background:#ffffff08}.ok{color:#5ee6a8}.bad{color:#ff8b9b}h2{margin:22px 0 12px;font-size:18px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{display:block;color:#aebedd}label span{display:block;margin-bottom:6px}input{width:100%;padding:11px 12px;border:1px solid #33466f;border-radius:9px;outline:none;background:#0b152b;color:#fff}input:focus{border-color:#4d82ff;box-shadow:0 0 0 3px #2f6bff33}.full{grid-column:1/-1}.actions{margin-top:24px}button{padding:12px 24px;border:0;border-radius:10px;background:#2f6bff;color:#fff;font-weight:700;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.notice{padding:14px 16px;margin-bottom:18px;border-radius:10px;background:#ff8b9b12;color:#ffadb9}.success{padding:22px;border:1px solid #5ee6a844;border-radius:14px;background:#5ee6a80c}.success a{display:inline-block;margin:8px 18px 0 0;color:#8db4ff}.hint{color:#8fa3c8;font-size:13px}@media(max-width:620px){.grid{grid-template-columns:1fr}.card{padding:20px}body{padding:22px 12px}}
+        :root{color-scheme:dark;--bg:#080d1a;--card:#10192b;--line:#24324b;--text:#e8eef9;--muted:#93a3bd;--blue:#6d8cff;--green:#48d7a0;--red:#ff8fa3}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 0,#1b2b5333,transparent 40%),radial-gradient(circle at 90% 100,#31215c33,transparent 42%),var(--bg);color:var(--text);font:14px/1.7 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}.shell{width:min(960px,calc(100% - 32px));margin:0 auto;padding:46px 0}.brand{display:flex;align-items:center;justify-content:space-between;margin-bottom:30px}.identity{display:flex;align-items:center;gap:13px}.logo{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:linear-gradient(145deg,#7995ff,#4864db);box-shadow:0 10px 32px #5270e644;font-size:23px;font-weight:800}.identity h1{margin:0;font-size:21px;letter-spacing:.02em}.identity p{margin:0;color:var(--muted);font-size:12px}.version{padding:4px 10px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:12px}.steps{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:18px;padding:0 12px}.step{position:relative;text-align:center;color:#667895;font-size:12px}.step:not(:last-child)::after{content:"";position:absolute;top:14px;left:calc(50% + 20px);width:calc(100% - 40px);height:1px;background:var(--line)}.number{position:relative;z-index:1;display:grid;place-items:center;width:29px;height:29px;margin:0 auto 7px;border:1px solid var(--line);border-radius:50%;background:var(--bg);font-size:12px}.step.active{color:var(--text)}.step.active .number{border-color:var(--blue);background:var(--blue);color:white;box-shadow:0 0 0 5px #6d8cff16}.step.done{color:var(--green)}.step.done .number{border-color:#48d7a066;color:var(--green)}.card{border:1px solid var(--line);border-radius:20px;background:linear-gradient(150deg,#131e31f2,#0e1626f2);box-shadow:0 24px 80px #0005;overflow:hidden}.content{padding:34px 38px}.heading{margin-bottom:25px}.eyebrow{margin-bottom:5px;color:var(--blue);font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}.heading h2{margin:0 0 6px;font-size:25px;letter-spacing:-.02em}.heading p{margin:0;color:var(--muted)}.notice{padding:13px 16px;margin-bottom:18px;border:1px solid #ff8fa333;border-radius:11px;background:#ff8fa30b;color:#ffb0bd}.license{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}.license-item{padding:16px;border:1px solid var(--line);border-radius:12px;background:#ffffff03}.license-item strong{display:block;margin-bottom:3px;color:#dce6f7}.license-item span{color:var(--muted);font-size:13px}.license-note{padding:15px 17px;border-left:3px solid var(--blue);border-radius:0 9px 9px 0;background:#6d8cff09;color:var(--muted);font-size:13px}.license-note a{color:#a9bcff}.agree{display:flex;align-items:flex-start;gap:10px;margin:23px 0;color:#cbd7e9;cursor:pointer}.agree input{width:16px;height:16px;margin-top:4px;accent-color:var(--blue)}.checks{display:grid;grid-template-columns:1fr 1fr;gap:9px}.check{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:#ffffff03}.check .status{font-size:12px}.check.ok .status{color:var(--green)}.check.bad .status{color:var(--red)}.check.bad{border-color:#ff8fa344}.environment-note{margin:18px 0 0;color:var(--muted);font-size:12px}.section-title{display:flex;align-items:center;gap:10px;margin:25px 0 13px;font-size:14px}.section-title::after{content:"";flex:1;height:1px;background:var(--line)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}label.field{display:block;color:#b7c5da}label.field span{display:block;margin-bottom:6px;font-size:12px}input[type=text],input[type=password],input[type=url],input[type=number]{width:100%;padding:11px 13px;border:1px solid #2b3b57;border-radius:9px;outline:none;background:#0a1220;color:var(--text);transition:.2s}input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #6d8cff1a}.full{grid-column:1/-1}.actions{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:28px;padding-top:22px;border-top:1px solid var(--line)}.hint{color:var(--muted);font-size:12px}.button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 22px;border:0;border-radius:10px;background:var(--blue);color:white;font-weight:700;text-decoration:none;cursor:pointer;box-shadow:0 8px 24px #5270e633}.button:hover{background:#7e99ff}.button:disabled{opacity:.4;cursor:not-allowed}.back{color:var(--muted);text-decoration:none}.back:hover{color:var(--text)}.success{text-align:center;padding:18px 0 8px}.success-icon{display:grid;place-items:center;width:66px;height:66px;margin:0 auto 18px;border:1px solid #48d7a055;border-radius:50%;background:#48d7a00d;color:var(--green);font-size:30px}.success h2{margin:0 0 8px;font-size:27px}.success p{max-width:560px;margin:0 auto 22px;color:var(--muted)}.success .actions{justify-content:center;border:0}.footer{margin-top:18px;text-align:center;color:#5f708c;font-size:11px}code{color:#b7c8ff}@media(max-width:680px){.shell{width:min(100% - 22px,960px);padding:24px 0}.content{padding:25px 20px}.grid,.checks,.license{grid-template-columns:1fr}.step{font-size:10px}.step:not(:last-child)::after{left:calc(50% + 16px);width:calc(100% - 32px)}.heading h2{font-size:22px}.actions{align-items:flex-start}.version{display:none}}
     </style>
 </head>
-<body><main class="wrap">
-    <header class="brand"><div class="logo">K</div><div><h1>KaiBlog 安装向导</h1><p>ThinkPHP · Vue 3 · MySQL</p></div></header>
-    <section class="card">
-        <?php foreach ($errors as $error): ?><div class="notice"><?= htmlValue($error) ?></div><?php endforeach; ?>
-        <?php if ($success): ?>
-            <div class="success"><h2>安装完成</h2><p>管理员已创建，安装入口已锁定。请使用你刚刚设置的密码登录。</p><a href="/">访问网站</a><a href="/kaiii/">进入后台</a></div>
-        <?php elseif ($installed): ?>
-            <div class="success"><h2>检测到已安装</h2><p>如需重新安装，请先在备份数据库后删除根目录 <code>.env</code> 和 <code>runtime/install.lock</code>。</p><a href="/">返回网站</a></div>
-        <?php else: ?>
-            <div class="checks"><?php foreach ($requirements as $label => $passed): ?><div class="check <?= $passed ? 'ok' : 'bad' ?>"><?= $passed ? '✓' : '✕' ?> <?= htmlValue($label) ?></div><?php endforeach; ?></div>
+<body><main class="shell">
+    <header class="brand"><div class="identity"><div class="logo">K</div><div><h1>KaiBlog 安装向导</h1><p>ThinkPHP · Vue 3 · MySQL</p></div></div><span class="version">Open Source</span></header>
+    <nav class="steps" aria-label="安装步骤">
+        <?php foreach ([1 => '开源协议', 2 => '环境检测', 3 => '站点配置', 4 => '安装完成'] as $number => $label): ?>
+            <div class="step <?= $number === $step ? 'active' : ($number < $step ? 'done' : '') ?>"><span class="number"><?= $number < $step ? '✓' : $number ?></span><?= $label ?></div>
+        <?php endforeach; ?>
+    </nav>
+    <section class="card"><div class="content">
+        <?php foreach ($errors as $error): ?><div class="notice" role="alert"><?= htmlValue($error) ?></div><?php endforeach; ?>
+
+        <?php if ($step === 1): ?>
+            <div class="heading"><div class="eyebrow">Step 01 · License</div><h2>开源协议</h2><p>在开始安装前，请阅读 KaiBlog 使用的 Apache License 2.0。</p></div>
+            <div class="license">
+                <div class="license-item"><strong>自由使用与修改</strong><span>允许个人或商业使用、复制、修改和再分发。</span></div>
+                <div class="license-item"><strong>保留版权与协议</strong><span>分发时需保留协议、版权及相关声明，并标注修改。</span></div>
+                <div class="license-item"><strong>专利授权</strong><span>贡献者依据协议提供相应的专利许可。</span></div>
+                <div class="license-item"><strong>无担保</strong><span>软件按“现状”提供，作者不承担使用产生的直接或间接损失。</span></div>
+            </div>
+            <div class="license-note">完整协议：<a href="https://github.com/Kaiii-create/kaiBlog/blob/main/LICENSE.txt" target="_blank" rel="noopener">Apache License 2.0</a>。本摘要仅用于安装说明，不能替代协议全文。</div>
             <form method="post">
-                <input type="hidden" name="token" value="<?= htmlValue($_SESSION['install_token']) ?>">
-                <h2>站点信息</h2><div class="grid">
-                    <label><span>站点名称</span><input name="site_name" value="<?= htmlValue(inputValue('site_name', 'KaiBlog')) ?>" required></label>
-                    <label><span>站点地址</span><input type="url" name="site_url" value="<?= htmlValue(inputValue('site_url', $defaultSiteUrl)) ?>" required></label>
-                </div>
-                <h2>MySQL 数据库</h2><div class="grid">
-                    <label><span>主机</span><input name="db_host" value="<?= htmlValue(inputValue('db_host', '127.0.0.1')) ?>" required></label>
-                    <label><span>端口</span><input name="db_port" value="<?= htmlValue(inputValue('db_port', '3306')) ?>" required></label>
-                    <label><span>数据库名</span><input name="db_name" value="<?= htmlValue(inputValue('db_name', 'kaiblog')) ?>" required></label>
-                    <label><span>用户名</span><input name="db_user" value="<?= htmlValue(inputValue('db_user', 'root')) ?>" required></label>
-                    <label class="full"><span>密码</span><input type="password" name="db_password" autocomplete="off"></label>
-                </div>
-                <h2>管理员</h2><div class="grid">
-                    <label><span>账号</span><input name="admin_name" value="<?= htmlValue(inputValue('admin_name', 'admin')) ?>" required></label>
-                    <label><span>密码（至少 10 位）</span><input type="password" name="admin_password" minlength="10" autocomplete="new-password" required></label>
-                </div>
-                <div class="actions"><button type="submit" <?= in_array(false, $requirements, true) ? 'disabled' : '' ?>>开始安装</button></div>
-                <p class="hint">安装会创建数据表并生成 .env，不会导入任何演示文章或线上用户数据。</p>
+                <input type="hidden" name="token" value="<?= htmlValue($_SESSION['install_token']) ?>"><input type="hidden" name="action" value="accept">
+                <label class="agree"><input type="checkbox" name="agree" value="1" required><span>我已阅读并同意 Apache License 2.0，愿意保留相关版权与许可声明。</span></label>
+                <div class="actions"><span class="hint">确认协议后进入环境检测</span><button class="button" type="submit">同意并继续 →</button></div>
             </form>
+
+        <?php elseif ($step === 2): ?>
+            <div class="heading"><div class="eyebrow">Step 02 · Environment</div><h2>环境检测</h2><p>安装前确认 PHP 扩展、安装文件与目录权限均满足要求。</p></div>
+            <div class="checks"><?php foreach ($requirements as $label => $passed): ?><div class="check <?= $passed ? 'ok' : 'bad' ?>"><span><?= htmlValue($label) ?></span><span class="status"><?= $passed ? '✓ 通过' : '✕ 未通过' ?></span></div><?php endforeach; ?></div>
+            <p class="environment-note">当前 PHP：<?= PHP_VERSION ?> · 数据库将在下一步进行实际连接检测。</p>
+            <form method="post"><input type="hidden" name="token" value="<?= htmlValue($_SESSION['install_token']) ?>"><input type="hidden" name="action" value="environment">
+                <div class="actions"><a class="back" href="?step=1">← 返回协议</a><button class="button" type="submit" <?= in_array(false, $requirements, true) ? 'disabled' : '' ?>>检测通过，继续 →</button></div>
+            </form>
+
+        <?php elseif ($step === 3): ?>
+            <div class="heading"><div class="eyebrow">Step 03 · Configuration</div><h2>数据库与站点设置</h2><p>请使用空数据库。管理员密码只在本次提交中使用，不会显示或保存到会话。</p></div>
+            <form method="post"><input type="hidden" name="token" value="<?= htmlValue($_SESSION['install_token']) ?>"><input type="hidden" name="action" value="install">
+                <h3 class="section-title">MySQL 数据库</h3><div class="grid">
+                    <label class="field"><span>数据库主机</span><input type="text" name="db_host" value="<?= htmlValue(inputValue('db_host', '127.0.0.1')) ?>" required></label>
+                    <label class="field"><span>端口</span><input type="number" name="db_port" value="<?= htmlValue(inputValue('db_port', '3306')) ?>" min="1" max="65535" required></label>
+                    <label class="field"><span>数据库名（空库）</span><input type="text" name="db_name" value="<?= htmlValue(inputValue('db_name', 'kaiblog')) ?>" required></label>
+                    <label class="field"><span>数据库用户</span><input type="text" name="db_user" value="<?= htmlValue(inputValue('db_user', 'root')) ?>" required></label>
+                    <label class="field full"><span>数据库密码（本机 root 无密码可留空）</span><input type="password" name="db_password" autocomplete="off"></label>
+                </div>
+                <h3 class="section-title">站点信息</h3><div class="grid">
+                    <label class="field"><span>站点名称</span><input type="text" name="site_name" value="<?= htmlValue(inputValue('site_name', 'KaiBlog')) ?>" required></label>
+                    <label class="field"><span>站点地址</span><input type="url" name="site_url" value="<?= htmlValue(inputValue('site_url', $defaultSiteUrl)) ?>" required></label>
+                </div>
+                <h3 class="section-title">管理员账号</h3><div class="grid">
+                    <label class="field full"><span>登录账号</span><input type="text" name="admin_name" value="<?= htmlValue(inputValue('admin_name', 'admin')) ?>" minlength="3" maxlength="32" required></label>
+                    <label class="field"><span>登录密码（10–72 位）</span><input type="password" name="admin_password" minlength="10" maxlength="72" autocomplete="new-password" required></label>
+                    <label class="field"><span>确认登录密码</span><input type="password" name="admin_password_confirm" minlength="10" maxlength="72" autocomplete="new-password" required></label>
+                </div>
+                <div class="actions"><a class="back" href="?step=2">← 返回环境检测</a><button class="button" type="submit">开始安装 →</button></div>
+            </form>
+
+        <?php else: ?>
+            <div class="success"><div class="success-icon">✓</div><h2><?= $success ? '安装完成' : '安装入口已锁定' ?></h2><p><?= $success ? '数据库、管理员和安全配置均已创建。请使用安装时设置的账号密码登录后台。' : '检测到 .env 或安装锁。如需重新安装，请先备份数据，再处理原数据库、.env 与 runtime/install.lock。' ?></p><div class="actions"><a class="button" href="/">访问网站</a><a class="button" href="/kaiii/">进入管理后台</a></div></div>
         <?php endif; ?>
-    </section>
+    </div></section>
+    <footer class="footer">KaiBlog · Apache License 2.0 · 请勿在公网长期开放未锁定的安装入口</footer>
 </main></body></html>
