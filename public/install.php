@@ -57,9 +57,9 @@ $requirements = [
 $step = $installed ? 4 : (!empty($_SESSION['install_environment']) ? 3 : (!empty($_SESSION['install_accepted']) ? 2 : 1));
 if (isset($_GET['step'])) {
     $requestedStep = (int)$_GET['step'];
-    if ($installed && $requestedStep === 3 && !empty($_SESSION['install_summary'])) {
+    if ($installed && in_array($requestedStep, [1, 2, 3], true) && !empty($_SESSION['install_summary'])) {
         $review = true;
-        $step = 3;
+        $step = $requestedStep;
     } elseif (!$installed && $requestedStep === 1) {
         unset($_SESSION['install_accepted'], $_SESSION['install_environment']);
         $step = 1;
@@ -251,7 +251,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
         .identity p { margin: 0; color: var(--muted); font-size: 12px; }
         .version { padding: 4px 10px; border: 1px solid #aebbd0; border-radius: 99px; color: #35445e; font-size: 12px; }
         .steps { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 18px; padding: 0 12px; }
-        .step { position: relative; text-align: center; color: #52627a; font-size: 12px; font-weight: 600; }
+        .step { position: relative; display: block; text-align: center; color: #52627a; font-size: 12px; font-weight: 600; text-decoration: none; }
+        a.step:hover { color: #2547b8; }
         .step:not(:last-child)::after { content: ""; position: absolute; top: 14px; left: calc(50% + 20px); width: calc(100% - 40px); height: 1px; background: #b7c4d8; }
         .number { position: relative; z-index: 1; display: grid; place-items: center; width: 29px; height: 29px; margin: 0 auto 7px; border: 1px solid #aebbd0; border-radius: 50%; background: #f3f6fb; color: #35445e; font-size: 12px; }
         .step.active { color: #2547b8; }
@@ -324,7 +325,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
     <header class="brand"><div class="identity"><div class="logo">K</div><div><h1>KaiBlog 安装向导</h1><p>ThinkPHP · Vue 3 · MySQL</p></div></div><span class="version">Open Source</span></header>
     <nav class="steps" aria-label="安装步骤">
         <?php foreach ([1 => '开源协议', 2 => '环境检测', 3 => '站点配置', 4 => '安装完成'] as $number => $label): ?>
-            <div class="step <?= $number === $step ? 'active' : ($number < $step ? 'done' : '') ?>"><span class="number"><?= $number < $step ? '✓' : $number ?></span><?= $label ?></div>
+            <?php $stepClass = 'step ' . ($number === $step ? 'active' : ($number < $step ? 'done' : '')); ?>
+            <?php if ($installed && !empty($_SESSION['install_summary']) && $number < 4): ?>
+                <a class="<?= $stepClass ?>" href="?step=<?= $number ?>"><span class="number"><?= $number < $step ? '✓' : $number ?></span><?= $label ?></a>
+            <?php else: ?>
+                <div class="<?= $stepClass ?>"><span class="number"><?= $number < $step ? '✓' : $number ?></span><?= $label ?></div>
+            <?php endif; ?>
         <?php endforeach; ?>
     </nav>
     <section class="card"><div class="content">
@@ -339,19 +345,27 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
                 <div class="license-item"><strong>无担保</strong><span>软件按“现状”提供，作者不承担使用产生的直接或间接损失。</span></div>
             </div>
             <div class="license-note">完整协议：<a href="https://github.com/Kaiii-create/kaiBlog/blob/main/LICENSE.txt" target="_blank" rel="noopener">Apache License 2.0</a>。本摘要仅用于安装说明，不能替代协议全文。</div>
-            <form method="post">
-                <input type="hidden" name="token" value="<?= htmlValue($_SESSION['install_token']) ?>"><input type="hidden" name="action" value="accept">
-                <label class="agree"><input type="checkbox" name="agree" value="1" required><span>我已阅读并同意 Apache License 2.0，愿意保留相关版权与许可声明。</span></label>
-                <div class="actions"><span class="hint">确认协议后进入环境检测</span><button class="button" type="submit">同意并继续 →</button></div>
-            </form>
+            <?php if ($review): ?>
+                <div class="actions"><a class="back" href="?step=4">← 返回安装完成</a><a class="button" href="?step=2">下一步：环境检测 →</a></div>
+            <?php else: ?>
+                <form method="post">
+                    <input type="hidden" name="token" value="<?= htmlValue($_SESSION['install_token']) ?>"><input type="hidden" name="action" value="accept">
+                    <label class="agree"><input type="checkbox" name="agree" value="1" required><span>我已阅读并同意 Apache License 2.0，愿意保留相关版权与许可声明。</span></label>
+                    <div class="actions"><span class="hint">确认协议后进入环境检测</span><button class="button" type="submit">同意并继续 →</button></div>
+                </form>
+            <?php endif; ?>
 
         <?php elseif ($step === 2): ?>
             <div class="heading"><div class="eyebrow">Step 02 · Environment</div><h2>环境检测</h2><p>安装前确认 PHP 扩展、安装文件与目录权限均满足要求。</p></div>
             <div class="checks"><?php foreach ($requirements as $label => $passed): ?><div class="check <?= $passed ? 'ok' : 'bad' ?>"><span><?= htmlValue($label) ?></span><span class="status"><?= $passed ? '✓ 通过' : '✕ 未通过' ?></span></div><?php endforeach; ?></div>
             <p class="environment-note">当前 PHP：<?= PHP_VERSION ?> · 数据库将在下一步进行实际连接检测。</p>
-            <form method="post"><input type="hidden" name="token" value="<?= htmlValue($_SESSION['install_token']) ?>"><input type="hidden" name="action" value="environment">
-                <div class="actions"><a class="back" href="?step=1">← 返回协议</a><button class="button" type="submit" <?= in_array(false, $requirements, true) ? 'disabled' : '' ?>>检测通过，继续 →</button></div>
-            </form>
+            <?php if ($review): ?>
+                <div class="actions"><a class="back" href="?step=1">← 上一步：开源协议</a><a class="button" href="?step=3">下一步：站点配置 →</a></div>
+            <?php else: ?>
+                <form method="post"><input type="hidden" name="token" value="<?= htmlValue($_SESSION['install_token']) ?>"><input type="hidden" name="action" value="environment">
+                    <div class="actions"><a class="back" href="?step=1">← 返回协议</a><button class="button" type="submit" <?= in_array(false, $requirements, true) ? 'disabled' : '' ?>>检测通过，继续 →</button></div>
+                </form>
+            <?php endif; ?>
 
         <?php elseif ($step === 3): ?>
             <?php if ($review): ?>
@@ -361,7 +375,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
                         <div class="review-item"><span><?= htmlValue((string)$label) ?></span><strong><?= htmlValue((string)$value) ?></strong></div>
                     <?php endforeach; ?>
                 </div>
-                <div class="actions"><a class="back" href="?step=4">← 返回安装完成</a><span class="hint">如需修改配置，请编辑 .env 并妥善备份</span></div>
+                <div class="actions"><a class="back" href="?step=2">← 上一步：环境检测</a><a class="button secondary" href="?step=4">返回安装完成</a></div>
             <?php else: ?>
                 <div class="heading"><div class="eyebrow">Step 03 · Configuration</div><h2>数据库与站点设置</h2><p>请使用空数据库。管理员密码只在本次提交中使用，不会显示或保存到会话。</p></div>
                 <form method="post"><input type="hidden" name="token" value="<?= htmlValue($_SESSION['install_token']) ?>"><input type="hidden" name="action" value="install">
