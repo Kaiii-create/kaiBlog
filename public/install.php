@@ -9,7 +9,7 @@ session_start();
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: no-referrer');
-header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 
 $root = dirname(__DIR__);
 $lockFile = $root . '/runtime/install.lock';
@@ -259,56 +259,67 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
         .step.active .number { border-color: var(--blue); background: var(--blue); color: #fff; box-shadow: 0 0 0 5px #3d5ccc16; }
         .step.done { color: #087f5b; }
         .step.done .number { border-color: #69a894; background: #eff9f5; color: #087f5b; }
-        .card { --line: #3a4b67; --text: #eef4ff; --muted: #b7c4d9; --green: #62ddb2; --red: #ffadba; border: 1px solid #2b3b55; border-radius: 20px; background: #111c30; color: var(--text); box-shadow: 0 24px 80px #17233a26; overflow: hidden; }
-        .content { padding: 34px 38px; }
+        .card { --line: #d8e0ec; --text: #17233a; --muted: #52627a; --green: #087f5b; --red: #c92a4c; position: relative; border: 1px solid #d3ddea; border-radius: 18px; background: #fbfcff; color: var(--text); box-shadow: 0 20px 60px #30466d14, inset 0 1px 0 #fff; overflow: hidden; }
+        .card.is-loading { pointer-events: none; }
+        .card.is-loading::after { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: #3d5ccc; transform-origin: left; animation: install-progress 8s cubic-bezier(.16, 1, .3, 1) forwards; }
+        .content { padding: 36px 40px; }
         .heading { margin-bottom: 25px; }
-        .eyebrow { margin-bottom: 5px; color: #a9bcff; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+        .eyebrow { margin-bottom: 5px; color: #3d5ccc; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
         .heading h2 { margin: 0 0 6px; font-size: 25px; letter-spacing: -.02em; }
+        .heading h2:focus { outline: none; }
         .heading p { margin: 0; color: var(--muted); }
-        .notice { padding: 13px 16px; margin-bottom: 18px; border: 1px solid #ffadba66; border-radius: 11px; background: #ffadba12; color: #ffc3cc; }
+        .notice { padding: 13px 16px; margin-bottom: 18px; border: 1px solid #e9a6b3; border-radius: 10px; background: #fff2f4; color: #a51f3d; }
         .license { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px; }
-        .license-item { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #ffffff05; }
-        .license-item strong { display: block; margin-bottom: 3px; color: #eef4ff; }
+        .license-item { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+        .license-item strong { display: block; margin-bottom: 3px; color: #17233a; }
         .license-item span { color: var(--muted); font-size: 13px; }
-        .license-note { padding: 15px 17px; border-left: 3px solid #a9bcff; border-radius: 0 9px 9px 0; background: #6d8cff12; color: var(--muted); font-size: 13px; }
-        .license-note a { color: #c4d1ff; }
-        .agree { display: flex; align-items: flex-start; gap: 10px; margin: 23px 0; color: #e0e8f5; cursor: pointer; }
-        .agree input { width: 16px; height: 16px; margin-top: 4px; accent-color: #6d8cff; }
+        .license-note { padding: 15px 17px; border-left: 3px solid #3d5ccc; border-radius: 0 10px 10px 0; background: #eef2fc; color: #42536c; font-size: 13px; }
+        .license-note a { color: #2547b8; }
+        .agree { display: flex; align-items: flex-start; gap: 10px; margin: 23px 0; color: #263650; cursor: pointer; }
+        .agree input { width: 16px; height: 16px; margin-top: 4px; accent-color: #3d5ccc; }
         .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-        .check { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: #ffffff05; }
-        .check .status { font-size: 12px; }
+        .check { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+        .check .status { font-size: 12px; font-weight: 600; }
         .check.ok .status { color: var(--green); }
         .check.bad .status { color: var(--red); }
-        .check.bad { border-color: #ffadba66; }
+        .check.bad { border-color: #e9a6b3; }
         .environment-note { margin: 18px 0 0; color: var(--muted); font-size: 12px; }
         .section-title { display: flex; align-items: center; gap: 10px; margin: 25px 0 13px; font-size: 14px; }
         .section-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
         .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-        label.field { display: block; color: #d5deed; }
-        label.field span { display: block; margin-bottom: 6px; font-size: 12px; }
-        input[type=text], input[type=password], input[type=url], input[type=number] { width: 100%; padding: 11px 13px; border: 1px solid #536784; border-radius: 9px; outline: none; background: #0a1324; color: #f4f7fd; transition: .2s; }
-        input:focus { border-color: #a9bcff; box-shadow: 0 0 0 3px #6d8cff26; }
+        label.field { display: block; color: #35445e; }
+        label.field span { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; }
+        input[type=text], input[type=password], input[type=url], input[type=number] { width: 100%; padding: 11px 13px; border: 1px solid #bdc9da; border-radius: 10px; outline: none; background: #fff; color: #17233a; transition: border-color .18s, box-shadow .18s; }
+        input:hover { border-color: #94a5bf; }
+        input:focus { border-color: #3d5ccc; box-shadow: 0 0 0 3px #3d5ccc1f; }
         .full { grid-column: 1/-1; }
         .actions { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); }
         .hint { color: var(--muted); font-size: 12px; }
-        .button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 10px 22px; border: 1px solid transparent; border-radius: 10px; background: #4969db; color: #fff; font-weight: 700; text-decoration: none; cursor: pointer; box-shadow: 0 8px 24px #5270e633; }
-        .button:hover { background: #5b79e3; }
-        .button.secondary { border-color: #6c81a3; background: transparent; color: #e0e8f5; box-shadow: none; }
-        .button.secondary:hover { background: #ffffff0a; }
-        .button:disabled { opacity: .55; cursor: not-allowed; }
-        .back { color: #c5d1e4; text-decoration: none; }
-        .back:hover { color: #fff; }
+        .button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 10px 22px; border: 1px solid transparent; border-radius: 10px; background: #3d5ccc; color: #fff; font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer; box-shadow: 0 6px 16px #3d5ccc24; transition: transform .16s, background-color .16s, box-shadow .16s; }
+        .button:hover { background: #304fb9; box-shadow: 0 8px 20px #3d5ccc30; transform: translateY(-1px); }
+        .button:active { transform: scale(.98); }
+        .button.secondary { border-color: #aebbd0; background: #fff; color: #35445e; box-shadow: none; }
+        .button.secondary:hover { background: #f3f6fb; }
+        .button:disabled { opacity: .6; cursor: wait; transform: none; }
+        .back { color: #42536c; text-decoration: none; }
+        .back:hover { color: #2547b8; }
+        .button:focus-visible, .back:focus-visible, a.step:focus-visible { outline: 3px solid #3d5ccc55; outline-offset: 4px; }
         .success { text-align: center; padding: 18px 0 8px; }
-        .success-icon { display: grid; place-items: center; width: 66px; height: 66px; margin: 0 auto 18px; border: 1px solid #62ddb288; border-radius: 50%; background: #62ddb212; color: var(--green); font-size: 30px; }
+        .success-icon { display: grid; place-items: center; width: 66px; height: 66px; margin: 0 auto 18px; border: 1px solid #8bc8b2; border-radius: 50%; background: #eaf7f2; color: var(--green); font-size: 30px; }
         .success h2 { margin: 0 0 8px; font-size: 27px; }
         .success p { max-width: 560px; margin: 0 auto 22px; color: var(--muted); }
         .success .actions { justify-content: center; flex-wrap: wrap; border: 0; }
         .review { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .review-item { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; }
+        .review-item { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
         .review-item span { display: block; color: var(--muted); font-size: 12px; }
         .review-item strong { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
         .footer { margin-top: 18px; text-align: center; color: #52627a; font-size: 11px; }
-        code { color: #c4d1ff; }
+        code { color: #2547b8; }
+        @keyframes install-progress { from { transform: scaleX(.06); } to { transform: scaleX(.96); } }
+        ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; animation-timing-function: ease-out; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+        }
         @media(max-width:680px) {
             .shell { width: min(100% - 22px, 960px); padding: 24px 0; }
             .content { padding: 25px 20px; }
@@ -404,4 +415,4 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
         <?php endif; ?>
     </div></section>
     <footer class="footer">KaiBlog · Apache License 2.0 · 请勿在公网长期开放未锁定的安装入口</footer>
-</main></body></html>
+</main><script src="/install.js" defer></script></body></html>
