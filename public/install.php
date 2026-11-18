@@ -111,7 +111,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
         $username = inputValue('db_user', 'root');
         $password = inputValue('db_password');
         $siteName = inputValue('site_name', 'KaiBlog');
-        $siteUrl = rtrim(inputValue('site_url', $defaultSiteUrl), '/');
+        $siteUrl = rtrim($defaultSiteUrl, '/');
         $adminName = inputValue('admin_name', 'admin');
         $adminPassword = inputValue('admin_password');
         $adminPasswordConfirm = inputValue('admin_password_confirm');
@@ -333,7 +333,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
     </style>
 </head>
 <body><main class="shell">
-    <header class="brand"><div class="identity"><div class="logo">K</div><div><h1>KaiBlog 安装向导</h1><p>ThinkPHP · Vue 3 · MySQL</p></div></div><span class="version">Open Source</span></header>
+    <header class="brand"><div class="identity"><div class="logo">K</div><div><h1>KaiBlog 安装向导</h1><p>ThinkPHP · Vue 3 · MySQL</p></div></div></header>
     <nav class="steps" aria-label="安装步骤">
         <?php foreach ([1 => '开源协议', 2 => '环境检测', 3 => '站点配置', 4 => '安装完成'] as $number => $label): ?>
             <?php $stepClass = 'step ' . ($number === $step ? 'active' : ($number < $step ? 'done' : '')); ?>
@@ -388,23 +388,20 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
                 </div>
                 <div class="actions"><a class="back" href="?step=2">← 上一步：环境检测</a><a class="button secondary" href="?step=4">返回安装完成</a></div>
             <?php else: ?>
-                <div class="heading"><div class="eyebrow">Step 03 · Configuration</div><h2>数据库与站点设置</h2><p>请使用空数据库。管理员密码只在本次提交中使用，不会显示或保存到会话。</p></div>
+                <div class="heading"><div class="eyebrow">Step 03 · Configuration</div><h2>安装配置</h2><p>请使用空数据库。站点地址将自动使用当前访问地址，密码不会保存到安装会话。</p></div>
                 <form method="post"><input type="hidden" name="token" value="<?= htmlValue($_SESSION['install_token']) ?>"><input type="hidden" name="action" value="install">
-                    <h3 class="section-title">MySQL 数据库</h3><div class="grid">
+                    <h3 class="section-title">数据库配置</h3><div class="grid">
                         <label class="field"><span>数据库主机</span><input type="text" name="db_host" value="<?= htmlValue(inputValue('db_host', '127.0.0.1')) ?>" required></label>
                         <label class="field"><span>端口</span><input type="number" name="db_port" value="<?= htmlValue(inputValue('db_port', '3306')) ?>" min="1" max="65535" required></label>
                         <label class="field"><span>数据库名（空库）</span><input type="text" name="db_name" value="<?= htmlValue(inputValue('db_name', 'kaiblog')) ?>" required></label>
                         <label class="field"><span>数据库用户</span><input type="text" name="db_user" value="<?= htmlValue(inputValue('db_user', 'root')) ?>" required></label>
                         <label class="field full"><span>数据库密码（本机 root 无密码可留空）</span><input type="password" name="db_password" autocomplete="off"></label>
                     </div>
-                    <h3 class="section-title">站点信息</h3><div class="grid">
+                    <h3 class="section-title">站点配置</h3><div class="grid">
                         <label class="field"><span>站点名称</span><input type="text" name="site_name" value="<?= htmlValue(inputValue('site_name', 'KaiBlog')) ?>" required></label>
-                        <label class="field"><span>站点地址</span><input type="url" name="site_url" value="<?= htmlValue(inputValue('site_url', $defaultSiteUrl)) ?>" required></label>
-                    </div>
-                    <h3 class="section-title">管理员账号</h3><div class="grid">
-                        <label class="field full"><span>登录账号</span><input type="text" name="admin_name" value="<?= htmlValue(inputValue('admin_name', 'admin')) ?>" minlength="3" maxlength="32" required></label>
-                        <label class="field"><span>登录密码（10–72 位）</span><input type="password" name="admin_password" minlength="10" maxlength="72" autocomplete="new-password" required></label>
-                        <label class="field"><span>确认登录密码</span><input type="password" name="admin_password_confirm" minlength="10" maxlength="72" autocomplete="new-password" required></label>
+                        <label class="field"><span>管理员账号</span><input type="text" name="admin_name" value="<?= htmlValue(inputValue('admin_name', 'admin')) ?>" minlength="3" maxlength="32" required></label>
+                        <label class="field"><span>管理员密码（10-72 位）</span><input type="password" name="admin_password" minlength="10" maxlength="72" autocomplete="new-password" required></label>
+                        <label class="field"><span>确认管理员密码</span><input type="password" name="admin_password_confirm" minlength="10" maxlength="72" autocomplete="new-password" required></label>
                     </div>
                     <div class="actions"><a class="back" href="?step=2">← 返回环境检测</a><button class="button" type="submit">开始安装 →</button></div>
                 </form>
