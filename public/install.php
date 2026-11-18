@@ -17,6 +17,7 @@ $envFile = $root . '/.env';
 $installed = is_file($lockFile) || is_file($envFile);
 $errors = [];
 $success = false;
+$review = false;
 
 if (empty($_SESSION['install_token'])) {
     $_SESSION['install_token'] = bin2hex(random_bytes(32));
@@ -54,12 +55,15 @@ $requirements = [
 ];
 
 $step = $installed ? 4 : (!empty($_SESSION['install_environment']) ? 3 : (!empty($_SESSION['install_accepted']) ? 2 : 1));
-if (!$installed && isset($_GET['step'])) {
+if (isset($_GET['step'])) {
     $requestedStep = (int)$_GET['step'];
-    if ($requestedStep === 1) {
+    if ($installed && $requestedStep === 3 && !empty($_SESSION['install_summary'])) {
+        $review = true;
+        $step = 3;
+    } elseif (!$installed && $requestedStep === 1) {
         unset($_SESSION['install_accepted'], $_SESSION['install_environment']);
         $step = 1;
-    } elseif ($requestedStep === 2 && !empty($_SESSION['install_accepted'])) {
+    } elseif (!$installed && $requestedStep === 2 && !empty($_SESSION['install_accepted'])) {
         unset($_SESSION['install_environment']);
         $step = 2;
     }
@@ -196,6 +200,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
                 if (file_put_contents($lockFile, date(DATE_ATOM), LOCK_EX) === false) {
                     throw new RuntimeException('安装已完成，但无法写入安装锁；请手动创建 runtime/install.lock。');
                 }
+                $_SESSION['install_summary'] = [
+                    '数据库' => $host . ':' . $port . ' / ' . $database,
+                    '数据库用户' => $username,
+                    '站点名称' => $siteName,
+                    '站点地址' => $siteUrl,
+                    '管理员账号' => $adminName,
+                ];
                 unset($_SESSION['install_accepted'], $_SESSION['install_environment']);
                 $success = true;
                 $installed = true;
@@ -213,7 +224,100 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>KaiBlog 安装向导</title>
     <style>
-        :root{color-scheme:dark;--bg:#080d1a;--card:#10192b;--line:#24324b;--text:#e8eef9;--muted:#93a3bd;--blue:#6d8cff;--green:#48d7a0;--red:#ff8fa3}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 0,#1b2b5333,transparent 40%),radial-gradient(circle at 90% 100,#31215c33,transparent 42%),var(--bg);color:var(--text);font:14px/1.7 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}.shell{width:min(960px,calc(100% - 32px));margin:0 auto;padding:46px 0}.brand{display:flex;align-items:center;justify-content:space-between;margin-bottom:30px}.identity{display:flex;align-items:center;gap:13px}.logo{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:linear-gradient(145deg,#7995ff,#4864db);box-shadow:0 10px 32px #5270e644;font-size:23px;font-weight:800}.identity h1{margin:0;font-size:21px;letter-spacing:.02em}.identity p{margin:0;color:var(--muted);font-size:12px}.version{padding:4px 10px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:12px}.steps{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:18px;padding:0 12px}.step{position:relative;text-align:center;color:#667895;font-size:12px}.step:not(:last-child)::after{content:"";position:absolute;top:14px;left:calc(50% + 20px);width:calc(100% - 40px);height:1px;background:var(--line)}.number{position:relative;z-index:1;display:grid;place-items:center;width:29px;height:29px;margin:0 auto 7px;border:1px solid var(--line);border-radius:50%;background:var(--bg);font-size:12px}.step.active{color:var(--text)}.step.active .number{border-color:var(--blue);background:var(--blue);color:white;box-shadow:0 0 0 5px #6d8cff16}.step.done{color:var(--green)}.step.done .number{border-color:#48d7a066;color:var(--green)}.card{border:1px solid var(--line);border-radius:20px;background:linear-gradient(150deg,#131e31f2,#0e1626f2);box-shadow:0 24px 80px #0005;overflow:hidden}.content{padding:34px 38px}.heading{margin-bottom:25px}.eyebrow{margin-bottom:5px;color:var(--blue);font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}.heading h2{margin:0 0 6px;font-size:25px;letter-spacing:-.02em}.heading p{margin:0;color:var(--muted)}.notice{padding:13px 16px;margin-bottom:18px;border:1px solid #ff8fa333;border-radius:11px;background:#ff8fa30b;color:#ffb0bd}.license{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}.license-item{padding:16px;border:1px solid var(--line);border-radius:12px;background:#ffffff03}.license-item strong{display:block;margin-bottom:3px;color:#dce6f7}.license-item span{color:var(--muted);font-size:13px}.license-note{padding:15px 17px;border-left:3px solid var(--blue);border-radius:0 9px 9px 0;background:#6d8cff09;color:var(--muted);font-size:13px}.license-note a{color:#a9bcff}.agree{display:flex;align-items:flex-start;gap:10px;margin:23px 0;color:#cbd7e9;cursor:pointer}.agree input{width:16px;height:16px;margin-top:4px;accent-color:var(--blue)}.checks{display:grid;grid-template-columns:1fr 1fr;gap:9px}.check{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:#ffffff03}.check .status{font-size:12px}.check.ok .status{color:var(--green)}.check.bad .status{color:var(--red)}.check.bad{border-color:#ff8fa344}.environment-note{margin:18px 0 0;color:var(--muted);font-size:12px}.section-title{display:flex;align-items:center;gap:10px;margin:25px 0 13px;font-size:14px}.section-title::after{content:"";flex:1;height:1px;background:var(--line)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}label.field{display:block;color:#b7c5da}label.field span{display:block;margin-bottom:6px;font-size:12px}input[type=text],input[type=password],input[type=url],input[type=number]{width:100%;padding:11px 13px;border:1px solid #2b3b57;border-radius:9px;outline:none;background:#0a1220;color:var(--text);transition:.2s}input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #6d8cff1a}.full{grid-column:1/-1}.actions{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:28px;padding-top:22px;border-top:1px solid var(--line)}.hint{color:var(--muted);font-size:12px}.button{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 22px;border:0;border-radius:10px;background:var(--blue);color:white;font-weight:700;text-decoration:none;cursor:pointer;box-shadow:0 8px 24px #5270e633}.button:hover{background:#7e99ff}.button:disabled{opacity:.4;cursor:not-allowed}.back{color:var(--muted);text-decoration:none}.back:hover{color:var(--text)}.success{text-align:center;padding:18px 0 8px}.success-icon{display:grid;place-items:center;width:66px;height:66px;margin:0 auto 18px;border:1px solid #48d7a055;border-radius:50%;background:#48d7a00d;color:var(--green);font-size:30px}.success h2{margin:0 0 8px;font-size:27px}.success p{max-width:560px;margin:0 auto 22px;color:var(--muted)}.success .actions{justify-content:center;border:0}.footer{margin-top:18px;text-align:center;color:#5f708c;font-size:11px}code{color:#b7c8ff}@media(max-width:680px){.shell{width:min(100% - 22px,960px);padding:24px 0}.content{padding:25px 20px}.grid,.checks,.license{grid-template-columns:1fr}.step{font-size:10px}.step:not(:last-child)::after{left:calc(50% + 16px);width:calc(100% - 32px)}.heading h2{font-size:22px}.actions{align-items:flex-start}.version{display:none}}
+        :root {
+            color-scheme: light;
+            --bg: #f3f6fb;
+            --line: #ccd6e5;
+            --text: #17233a;
+            --muted: #52627a;
+            --blue: #3d5ccc;
+            --green: #087f5b;
+            --red: #c92a4c;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background-color: var(--bg);
+            background-image: radial-gradient(circle at 15% 0, #dce6fa, transparent 40%), radial-gradient(circle at 90% 100, #e8e1f6, transparent 42%);
+            color: var(--text);
+            font: 14px/1.7 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+        }
+        .shell { width: min(960px, calc(100% - 32px)); margin: 0 auto; padding: 46px 0; }
+        .brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 30px; }
+        .identity { display: flex; align-items: center; gap: 13px; }
+        .logo { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; background: #3d5ccc; box-shadow: 0 10px 32px #5270e633; color: #fff; font-size: 23px; font-weight: 800; }
+        .identity h1 { margin: 0; color: #14213a; font-size: 21px; letter-spacing: .02em; }
+        .identity p { margin: 0; color: var(--muted); font-size: 12px; }
+        .version { padding: 4px 10px; border: 1px solid #aebbd0; border-radius: 99px; color: #35445e; font-size: 12px; }
+        .steps { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 18px; padding: 0 12px; }
+        .step { position: relative; text-align: center; color: #52627a; font-size: 12px; font-weight: 600; }
+        .step:not(:last-child)::after { content: ""; position: absolute; top: 14px; left: calc(50% + 20px); width: calc(100% - 40px); height: 1px; background: #b7c4d8; }
+        .number { position: relative; z-index: 1; display: grid; place-items: center; width: 29px; height: 29px; margin: 0 auto 7px; border: 1px solid #aebbd0; border-radius: 50%; background: #f3f6fb; color: #35445e; font-size: 12px; }
+        .step.active { color: #2547b8; }
+        .step.active .number { border-color: var(--blue); background: var(--blue); color: #fff; box-shadow: 0 0 0 5px #3d5ccc16; }
+        .step.done { color: #087f5b; }
+        .step.done .number { border-color: #69a894; background: #eff9f5; color: #087f5b; }
+        .card { --line: #3a4b67; --text: #eef4ff; --muted: #b7c4d9; --green: #62ddb2; --red: #ffadba; border: 1px solid #2b3b55; border-radius: 20px; background: #111c30; color: var(--text); box-shadow: 0 24px 80px #17233a26; overflow: hidden; }
+        .content { padding: 34px 38px; }
+        .heading { margin-bottom: 25px; }
+        .eyebrow { margin-bottom: 5px; color: #a9bcff; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+        .heading h2 { margin: 0 0 6px; font-size: 25px; letter-spacing: -.02em; }
+        .heading p { margin: 0; color: var(--muted); }
+        .notice { padding: 13px 16px; margin-bottom: 18px; border: 1px solid #ffadba66; border-radius: 11px; background: #ffadba12; color: #ffc3cc; }
+        .license { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px; }
+        .license-item { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #ffffff05; }
+        .license-item strong { display: block; margin-bottom: 3px; color: #eef4ff; }
+        .license-item span { color: var(--muted); font-size: 13px; }
+        .license-note { padding: 15px 17px; border-left: 3px solid #a9bcff; border-radius: 0 9px 9px 0; background: #6d8cff12; color: var(--muted); font-size: 13px; }
+        .license-note a { color: #c4d1ff; }
+        .agree { display: flex; align-items: flex-start; gap: 10px; margin: 23px 0; color: #e0e8f5; cursor: pointer; }
+        .agree input { width: 16px; height: 16px; margin-top: 4px; accent-color: #6d8cff; }
+        .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+        .check { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: #ffffff05; }
+        .check .status { font-size: 12px; }
+        .check.ok .status { color: var(--green); }
+        .check.bad .status { color: var(--red); }
+        .check.bad { border-color: #ffadba66; }
+        .environment-note { margin: 18px 0 0; color: var(--muted); font-size: 12px; }
+        .section-title { display: flex; align-items: center; gap: 10px; margin: 25px 0 13px; font-size: 14px; }
+        .section-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        label.field { display: block; color: #d5deed; }
+        label.field span { display: block; margin-bottom: 6px; font-size: 12px; }
+        input[type=text], input[type=password], input[type=url], input[type=number] { width: 100%; padding: 11px 13px; border: 1px solid #536784; border-radius: 9px; outline: none; background: #0a1324; color: #f4f7fd; transition: .2s; }
+        input:focus { border-color: #a9bcff; box-shadow: 0 0 0 3px #6d8cff26; }
+        .full { grid-column: 1/-1; }
+        .actions { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); }
+        .hint { color: var(--muted); font-size: 12px; }
+        .button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 10px 22px; border: 1px solid transparent; border-radius: 10px; background: #4969db; color: #fff; font-weight: 700; text-decoration: none; cursor: pointer; box-shadow: 0 8px 24px #5270e633; }
+        .button:hover { background: #5b79e3; }
+        .button.secondary { border-color: #6c81a3; background: transparent; color: #e0e8f5; box-shadow: none; }
+        .button.secondary:hover { background: #ffffff0a; }
+        .button:disabled { opacity: .55; cursor: not-allowed; }
+        .back { color: #c5d1e4; text-decoration: none; }
+        .back:hover { color: #fff; }
+        .success { text-align: center; padding: 18px 0 8px; }
+        .success-icon { display: grid; place-items: center; width: 66px; height: 66px; margin: 0 auto 18px; border: 1px solid #62ddb288; border-radius: 50%; background: #62ddb212; color: var(--green); font-size: 30px; }
+        .success h2 { margin: 0 0 8px; font-size: 27px; }
+        .success p { max-width: 560px; margin: 0 auto 22px; color: var(--muted); }
+        .success .actions { justify-content: center; flex-wrap: wrap; border: 0; }
+        .review { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .review-item { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; }
+        .review-item span { display: block; color: var(--muted); font-size: 12px; }
+        .review-item strong { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+        .footer { margin-top: 18px; text-align: center; color: #52627a; font-size: 11px; }
+        code { color: #c4d1ff; }
+        @media(max-width:680px) {
+            .shell { width: min(100% - 22px, 960px); padding: 24px 0; }
+            .content { padding: 25px 20px; }
+            .grid, .checks, .license, .review { grid-template-columns: 1fr; }
+            .step { font-size: 10px; }
+            .step:not(:last-child)::after { left: calc(50% + 16px); width: calc(100% - 32px); }
+            .heading h2 { font-size: 22px; }
+            .actions { align-items: flex-start; flex-wrap: wrap; }
+            .version { display: none; }
+        }
     </style>
 </head>
 <body><main class="shell">
@@ -250,29 +354,39 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
             </form>
 
         <?php elseif ($step === 3): ?>
-            <div class="heading"><div class="eyebrow">Step 03 · Configuration</div><h2>数据库与站点设置</h2><p>请使用空数据库。管理员密码只在本次提交中使用，不会显示或保存到会话。</p></div>
-            <form method="post"><input type="hidden" name="token" value="<?= htmlValue($_SESSION['install_token']) ?>"><input type="hidden" name="action" value="install">
-                <h3 class="section-title">MySQL 数据库</h3><div class="grid">
-                    <label class="field"><span>数据库主机</span><input type="text" name="db_host" value="<?= htmlValue(inputValue('db_host', '127.0.0.1')) ?>" required></label>
-                    <label class="field"><span>端口</span><input type="number" name="db_port" value="<?= htmlValue(inputValue('db_port', '3306')) ?>" min="1" max="65535" required></label>
-                    <label class="field"><span>数据库名（空库）</span><input type="text" name="db_name" value="<?= htmlValue(inputValue('db_name', 'kaiblog')) ?>" required></label>
-                    <label class="field"><span>数据库用户</span><input type="text" name="db_user" value="<?= htmlValue(inputValue('db_user', 'root')) ?>" required></label>
-                    <label class="field full"><span>数据库密码（本机 root 无密码可留空）</span><input type="password" name="db_password" autocomplete="off"></label>
+            <?php if ($review): ?>
+                <div class="heading"><div class="eyebrow">Step 03 · Configuration Review</div><h2>站点配置</h2><p>安装已完成，以下信息仅供查看。数据库密码和管理员密码不会显示。</p></div>
+                <div class="review">
+                    <?php foreach ($_SESSION['install_summary'] as $label => $value): ?>
+                        <div class="review-item"><span><?= htmlValue((string)$label) ?></span><strong><?= htmlValue((string)$value) ?></strong></div>
+                    <?php endforeach; ?>
                 </div>
-                <h3 class="section-title">站点信息</h3><div class="grid">
-                    <label class="field"><span>站点名称</span><input type="text" name="site_name" value="<?= htmlValue(inputValue('site_name', 'KaiBlog')) ?>" required></label>
-                    <label class="field"><span>站点地址</span><input type="url" name="site_url" value="<?= htmlValue(inputValue('site_url', $defaultSiteUrl)) ?>" required></label>
-                </div>
-                <h3 class="section-title">管理员账号</h3><div class="grid">
-                    <label class="field full"><span>登录账号</span><input type="text" name="admin_name" value="<?= htmlValue(inputValue('admin_name', 'admin')) ?>" minlength="3" maxlength="32" required></label>
-                    <label class="field"><span>登录密码（10–72 位）</span><input type="password" name="admin_password" minlength="10" maxlength="72" autocomplete="new-password" required></label>
-                    <label class="field"><span>确认登录密码</span><input type="password" name="admin_password_confirm" minlength="10" maxlength="72" autocomplete="new-password" required></label>
-                </div>
-                <div class="actions"><a class="back" href="?step=2">← 返回环境检测</a><button class="button" type="submit">开始安装 →</button></div>
-            </form>
+                <div class="actions"><a class="back" href="?step=4">← 返回安装完成</a><span class="hint">如需修改配置，请编辑 .env 并妥善备份</span></div>
+            <?php else: ?>
+                <div class="heading"><div class="eyebrow">Step 03 · Configuration</div><h2>数据库与站点设置</h2><p>请使用空数据库。管理员密码只在本次提交中使用，不会显示或保存到会话。</p></div>
+                <form method="post"><input type="hidden" name="token" value="<?= htmlValue($_SESSION['install_token']) ?>"><input type="hidden" name="action" value="install">
+                    <h3 class="section-title">MySQL 数据库</h3><div class="grid">
+                        <label class="field"><span>数据库主机</span><input type="text" name="db_host" value="<?= htmlValue(inputValue('db_host', '127.0.0.1')) ?>" required></label>
+                        <label class="field"><span>端口</span><input type="number" name="db_port" value="<?= htmlValue(inputValue('db_port', '3306')) ?>" min="1" max="65535" required></label>
+                        <label class="field"><span>数据库名（空库）</span><input type="text" name="db_name" value="<?= htmlValue(inputValue('db_name', 'kaiblog')) ?>" required></label>
+                        <label class="field"><span>数据库用户</span><input type="text" name="db_user" value="<?= htmlValue(inputValue('db_user', 'root')) ?>" required></label>
+                        <label class="field full"><span>数据库密码（本机 root 无密码可留空）</span><input type="password" name="db_password" autocomplete="off"></label>
+                    </div>
+                    <h3 class="section-title">站点信息</h3><div class="grid">
+                        <label class="field"><span>站点名称</span><input type="text" name="site_name" value="<?= htmlValue(inputValue('site_name', 'KaiBlog')) ?>" required></label>
+                        <label class="field"><span>站点地址</span><input type="url" name="site_url" value="<?= htmlValue(inputValue('site_url', $defaultSiteUrl)) ?>" required></label>
+                    </div>
+                    <h3 class="section-title">管理员账号</h3><div class="grid">
+                        <label class="field full"><span>登录账号</span><input type="text" name="admin_name" value="<?= htmlValue(inputValue('admin_name', 'admin')) ?>" minlength="3" maxlength="32" required></label>
+                        <label class="field"><span>登录密码（10–72 位）</span><input type="password" name="admin_password" minlength="10" maxlength="72" autocomplete="new-password" required></label>
+                        <label class="field"><span>确认登录密码</span><input type="password" name="admin_password_confirm" minlength="10" maxlength="72" autocomplete="new-password" required></label>
+                    </div>
+                    <div class="actions"><a class="back" href="?step=2">← 返回环境检测</a><button class="button" type="submit">开始安装 →</button></div>
+                </form>
+            <?php endif; ?>
 
         <?php else: ?>
-            <div class="success"><div class="success-icon">✓</div><h2><?= $success ? '安装完成' : '安装入口已锁定' ?></h2><p><?= $success ? '数据库、管理员和安全配置均已创建。请使用安装时设置的账号密码登录后台。' : '检测到 .env 或安装锁。如需重新安装，请先备份数据，再处理原数据库、.env 与 runtime/install.lock。' ?></p><div class="actions"><a class="button" href="/">访问网站</a><a class="button" href="/kaiii/">进入管理后台</a></div></div>
+            <div class="success"><div class="success-icon">✓</div><h2><?= $success ? '安装完成' : '安装入口已锁定' ?></h2><p><?= $success ? '数据库、管理员和安全配置均已创建。请使用安装时设置的账号密码登录后台。' : '检测到 .env 或安装锁。如需重新安装，请先备份数据，再处理原数据库、.env 与 runtime/install.lock。' ?></p><div class="actions"><?php if (!empty($_SESSION['install_summary'])): ?><a class="button secondary" href="?step=3">← 返回上一步</a><?php endif; ?><a class="button" href="/">访问网站</a><a class="button" href="/kaiii/">进入管理后台</a></div></div>
         <?php endif; ?>
     </div></section>
     <footer class="footer">KaiBlog · Apache License 2.0 · 请勿在公网长期开放未锁定的安装入口</footer>
