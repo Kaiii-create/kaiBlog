@@ -16,7 +16,7 @@ $lockFile = $root . '/runtime/install.lock';
 $envFile = $root . '/.env';
 $installed = is_file($lockFile) || is_file($envFile);
 $errors = [];
-$success = false;
+$success = $installed && !empty($_SESSION['install_summary']);
 $review = false;
 
 if (empty($_SESSION['install_token'])) {
