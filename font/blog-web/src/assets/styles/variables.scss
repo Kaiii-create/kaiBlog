@@ -1,73 +1,75 @@
 // ==========================================
-// Blog CMS - 统一色彩系统 & 设计令牌（蓝色主题）
+// Blog CMS - Azure Editorial 蓝白设计令牌系统
 // ==========================================
 
-// --- 主色调（蓝色系） ---
-$color-primary: #3b82f6;        // 主蓝色
-$color-primary-light: #60a5fa;  // 浅蓝
-$color-primary-dark: #2563eb;   // 深蓝
-$color-secondary: #0ea5e9;      // 天蓝色
-$color-accent: #f59e0b;         // 暖色点缀
+// --- 品牌主色（钴蓝 / 天蓝） ---
+$color-primary: #2563eb;        // 钴蓝主色（高对比度，白字 >= 4.5:1）
+$color-primary-light: #3b82f6;  // 亮蓝
+$color-primary-dark: #1d4ed8;   // 深钴蓝
+$color-secondary: #0ea5e9;      // 清澈天蓝
+$color-accent: #0284c7;         // 强调海蓝
 
-// --- 日间模式 ---
-$color-bg-light: #ffffff;           // 日间纯白背景
-$color-bg-card-light: #ffffff;
-$color-text-light: #1e293b;
-$color-text-secondary-light: #64748b;
-$color-text-muted-light: #94a3b8;
-$color-border-light: rgba(59, 130, 246, 0.12);
-$color-border-hover-light: rgba(59, 130, 246, 0.30);
-$glass-bg-light: rgba(255, 255, 255, 0.75);
-$glass-border-light: rgba(59, 130, 246, 0.10);
+// --- 蓝白日间模式（默认主视觉） ---
+$color-bg-canvas-light: #f5f8fd;       // 瓷白微蓝底色，与纯白卡片清晰分层
+$color-bg-subtle-light: #edf4ff;       // 柔和浅蓝分区底色
+$color-bg-card-light: #ffffff;         // 纯白卡片表面
+$color-bg-elevated-light: #eff6ff;     // 轻蓝胶囊/选中底色
+$color-text-light: #0f172a;            // 深海墨蓝主文字
+$color-text-secondary-light: #475569;  // 清晰石板灰正文
+$color-text-muted-light: #64748b;      // 辅助元信息文字
+$color-border-light: #e2ebf8;          // 清爽蓝灰细边框
+$color-border-hover-light: #93c5fd;    // 悬停浅蓝高亮边框
+$glass-bg-light: rgba(255, 255, 255, 0.88);
+$glass-border-light: rgba(37, 99, 235, 0.12);
 
-// --- 深色模式 ---
-$color-bg: #0b1124;            // 深蓝黑背景
-$color-bg-light: #172554;      // 深蓝
-$color-bg-card: rgba(255, 255, 255, 0.04);
-$color-text: #e2e8f0;
-$color-text-secondary: #94a3b8;
-$color-text-muted: #64748b;
-$color-border: rgba(59, 130, 246, 0.18);
-$color-border-hover: rgba(59, 130, 246, 0.40);
-$glass-bg: rgba(255, 255, 255, 0.04);
-$glass-border: rgba(59, 130, 246, 0.12);
+// --- 深海夜间模式（可选切换） ---
+$color-bg-dark: #0b1221;
+$color-bg-subtle-dark: #111b30;
+$color-bg-card-dark: #131f36;
+$color-bg-elevated-dark: rgba(59, 130, 246, 0.14);
+$color-text-dark: #f1f5f9;
+$color-text-secondary-dark: #94a3b8;
+$color-text-muted-dark: #64748b;
+$color-border-dark: rgba(148, 163, 184, 0.16);
+$color-border-hover-dark: rgba(96, 165, 250, 0.42);
+$glass-bg-dark: rgba(19, 31, 54, 0.84);
+$glass-border-dark: rgba(148, 163, 184, 0.16);
 
-// --- 功能色 ---
+// --- 功能语义色 ---
 $color-success: #10b981;
 $color-warning: #f59e0b;
 $color-danger: #ef4444;
 $color-info: #0ea5e9;
 
 // --- 渐变 ---
-$gradient-primary: linear-gradient(135deg, #3b82f6, #0ea5e9);
-$gradient-hero: linear-gradient(135deg, #0b1124 0%, #172554 50%, #0b1124 100%);
-$gradient-hero-light: linear-gradient(135deg, #ffffff 0%, #f0f5ff 50%, #ffffff 100%);
-$gradient-card: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(14, 165, 233, 0.05));
-$gradient-button: linear-gradient(135deg, #3b82f6, #2563eb);
+$gradient-primary: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+$gradient-button: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+$gradient-hero-light: linear-gradient(180deg, #edf4ff 0%, #f5f8fd 100%);
+$gradient-hero-dark: linear-gradient(180deg, #0f1b33 0%, #0b1221 100%);
 
 // --- 毛玻璃 ---
-$glass-blur: 12px;
+$glass-blur: 14px;
 
 // --- 圆角 ---
-$radius-sm: 6px;
-$radius-md: 10px;
-$radius-lg: 16px;
+$radius-sm: 8px;
+$radius-md: 12px;
+$radius-lg: 18px;
 $radius-xl: 24px;
 $radius-full: 9999px;
 
 // --- 阴影 ---
-$shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
-$shadow-md: 0 4px 16px rgba(0, 0, 0, 0.25);
-$shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.3);
-$shadow-glow: 0 0 20px rgba(59, 130, 246, 0.20);
-$shadow-light-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
-$shadow-light-md: 0 4px 16px rgba(0, 0, 0, 0.08);
-$shadow-light-lg: 0 8px 32px rgba(0, 0, 0, 0.1);
+$shadow-light-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(37, 99, 235, 0.04);
+$shadow-light-md: 0 4px 16px rgba(15, 23, 42, 0.05), 0 12px 28px rgba(37, 99, 235, 0.07);
+$shadow-light-lg: 0 10px 30px rgba(15, 23, 42, 0.08), 0 20px 48px rgba(37, 99, 235, 0.10);
+$shadow-sm: 0 2px 10px rgba(2, 6, 23, 0.28);
+$shadow-md: 0 8px 24px rgba(2, 6, 23, 0.36);
+$shadow-lg: 0 16px 40px rgba(2, 6, 23, 0.48);
+$shadow-glow: 0 8px 24px rgba(37, 99, 235, 0.22);
 
-// --- 间距 ---
+// --- 间距节奏（8px 基准） ---
 $space-xs: 4px;
-$space-md: 16px;
 $space-sm: 8px;
+$space-md: 16px;
 $space-lg: 24px;
 $space-xl: 32px;
 $space-2xl: 48px;

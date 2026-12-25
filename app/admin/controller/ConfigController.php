@@ -4,6 +4,7 @@ namespace app\admin\controller;
 use app\BaseController;
 use app\common\model\SystemConfig;
 use app\common\model\SystemConfigGroup;
+use app\common\service\StorageService;
 use app\common\trait_\ApiResponse;
 
 class ConfigController extends BaseController
@@ -228,5 +229,19 @@ class ConfigController extends BaseController
         }
 
         return $this->success(null, '排序成功');
+    }
+
+    /**
+     * 测试腾讯云 COS 连接
+     * POST /admin/config/test-cos
+     */
+    public function testCos()
+    {
+        try {
+            $result = StorageService::testCosConnection($this->request->post());
+            return $this->success($result, $result['message'] ?? 'COS 连接成功');
+        } catch (\Throwable $e) {
+            return $this->error($e->getMessage());
+        }
     }
 }

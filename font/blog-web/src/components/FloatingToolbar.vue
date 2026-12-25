@@ -144,11 +144,12 @@ function scrollToTop() {
 
 .toolbar-item {
   position: relative;
-  width: 46px;
-  min-height: 46px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--color-bg-card) 92%, #fff 8%);
+  width: 44px;
+  min-height: 44px;
+  border-radius: 13px;
+  background: var(--color-bg-card);
   border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -157,12 +158,12 @@ function scrollToTop() {
   color: var(--color-text-secondary);
   text-decoration: none;
   cursor: pointer;
-  transition: 0.22s ease;
+  transition: color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 
   &:hover {
     color: var(--color-primary);
-    border-color: color-mix(in srgb, var(--color-primary) 46%, var(--color-border));
-    box-shadow: 0 12px 26px rgba(44, 118, 255, 0.14);
+    border-color: var(--color-border-hover);
+    box-shadow: var(--shadow-md);
     transform: translateY(-2px);
   }
 }
@@ -173,13 +174,13 @@ function scrollToTop() {
 }
 
 .back-top {
-  color: #fff;
+  color: #ffffff;
   border: none;
-  background: linear-gradient(180deg, #4da8ff 0%, #2f6bff 100%);
+  background: var(--gradient-button);
 
   &:hover {
-    color: #fff;
-    box-shadow: 0 14px 30px rgba(47, 107, 255, 0.28);
+    color: #ffffff;
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.28);
   }
 }
 

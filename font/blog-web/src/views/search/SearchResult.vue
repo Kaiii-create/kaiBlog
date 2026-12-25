@@ -172,9 +172,13 @@ onMounted(async () => {
   padding: 24px 0 48px;
 }
 
-.search-hero,
-.tag-panel {
+.search-hero {
   padding: 28px 30px;
+  margin-bottom: 22px;
+}
+
+.tag-panel {
+  padding: 26px 30px;
 }
 
 .hero-kicker {
@@ -201,7 +205,12 @@ onMounted(async () => {
 
 .search-btn {
   height: 100%;
-  border-radius: 0 14px 14px 0 !important;
+  background: var(--color-primary) !important;
+  border-color: var(--color-primary) !important;
+  color: #ffffff !important;
+  font-weight: 600;
+  padding: 0 22px;
+  border-radius: 0 8px 8px 0 !important;
 }
 
 .result-summary {

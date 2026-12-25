@@ -3,9 +3,6 @@
     <el-card shadow="never" class="article-card">
       <div class="toolbar">
         <div class="toolbar-left">
-          <el-button class="icon-button" @click="fetchList">
-            <el-icon><Refresh /></el-icon>
-          </el-button>
           <el-button type="primary" @click="goCreate">
             <el-icon><Plus /></el-icon>
             发布文章
@@ -19,22 +16,30 @@
             批量删除
             <span v-if="selectedRows.length">({{ selectedRows.length }})</span>
           </el-button>
+          <el-button class="icon-button" title="刷新列表" @click="fetchList">
+            <el-icon><Refresh /></el-icon>
+          </el-button>
         </div>
 
         <div class="toolbar-right">
           <el-input
             v-model.trim="filters.keyword"
             class="keyword-input"
-            placeholder="请输入标题或摘要"
+            placeholder="搜索标题或摘要..."
             clearable
             @keyup.enter="handleSearch"
-          />
+            @clear="handleSearch"
+          >
+            <template #prefix><el-icon><Search /></el-icon></template>
+          </el-input>
+
           <el-select
             v-model="filters.category_id"
             clearable
             filterable
             placeholder="全部栏目"
-            style="width: 180px"
+            style="width: 148px"
+            @change="handleSearch"
           >
             <el-option
               v-for="item in categoryOptions"
@@ -43,40 +48,54 @@
               :value="item.id"
             />
           </el-select>
-          <el-select
-            v-model="filters.access_type"
-            clearable
-            placeholder="全部权限"
-            style="width: 160px"
-          >
-            <el-option label="公开可见" value="public" />
-            <el-option label="登录可见" value="login" />
-            <el-option label="积分解锁" value="points" />
-          </el-select>
-          <el-select
-            v-model="filters.comment_enabled"
-            clearable
-            placeholder="评论状态"
-            style="width: 150px"
-          >
-            <el-option label="允许评论" :value="1" />
-            <el-option label="关闭评论" :value="0" />
-          </el-select>
+
           <el-select
             v-model="filters.status"
             clearable
-            placeholder="全部状态"
-            style="width: 150px"
+            placeholder="状态"
+            style="width: 110px"
+            @change="handleSearch"
           >
             <el-option label="已发布" :value="1" />
             <el-option label="草稿" :value="0" />
             <el-option label="隐藏" :value="2" />
           </el-select>
-          <el-button type="primary" class="icon-button" @click="handleSearch">
-            <el-icon><Search /></el-icon>
+
+          <el-button
+            :type="showMoreFilters || activeMoreFilterCount ? 'primary' : 'default'"
+            plain
+            @click="showMoreFilters = !showMoreFilters"
+          >
+            筛选{{ activeMoreFilterCount ? ` (${activeMoreFilterCount})` : '' }}
           </el-button>
+
+          <el-button type="primary" @click="handleSearch">查询</el-button>
           <el-button @click="handleReset">重置</el-button>
         </div>
+      </div>
+
+      <div v-if="showMoreFilters" class="sub-filters">
+        <el-select
+          v-model="filters.access_type"
+          clearable
+          placeholder="访问权限"
+          style="width: 140px"
+          @change="handleSearch"
+        >
+          <el-option label="公开可见" value="public" />
+          <el-option label="登录可见" value="login" />
+          <el-option label="积分解锁" value="points" />
+        </el-select>
+        <el-select
+          v-model="filters.comment_enabled"
+          clearable
+          placeholder="评论状态"
+          style="width: 140px"
+          @change="handleSearch"
+        >
+          <el-option label="允许评论" :value="1" />
+          <el-option label="关闭评论" :value="0" />
+        </el-select>
       </div>
 
       <div class="table-wrapper">
@@ -84,21 +103,22 @@
           ref="tableRef"
           v-loading="loading"
           :data="list"
-          border
           height="100%"
           @selection-change="handleSelectionChange"
         >
-          <el-table-column type="selection" width="48" align="center" />
-          <el-table-column prop="id" label="ID" width="80" align="center" />
+          <el-table-column type="selection" width="44" align="center" />
+          <el-table-column prop="id" label="ID" width="68" align="center" />
 
-          <el-table-column label="标题" min-width="300" show-overflow-tooltip>
+          <el-table-column label="文章标题" min-width="280" show-overflow-tooltip>
             <template #default="{ row }">
               <div class="title-cell">
                 <div class="title-row">
-                  <div class="title-text">{{ row.title }}</div>
+                  <button type="button" class="title-link" @click="goEdit(row.id)">
+                    {{ row.title }}
+                  </button>
                   <div class="flag-group">
-                    <el-tag v-if="Number(row.is_top) === 1" size="small" type="danger" effect="plain">置顶</el-tag>
-                    <el-tag v-if="Number(row.is_recommend) === 1" size="small" type="warning" effect="plain">推荐</el-tag>
+                    <el-tag v-if="Number(row.is_top) === 1" size="small" type="danger" effect="light">置顶</el-tag>
+                    <el-tag v-if="Number(row.is_recommend) === 1" size="small" type="warning" effect="light">推荐</el-tag>
                   </div>
                 </div>
                 <div v-if="row.summary" class="summary-text">{{ row.summary }}</div>
@@ -106,58 +126,59 @@
             </template>
           </el-table-column>
 
-          <el-table-column label="栏目" width="150" align="center" show-overflow-tooltip>
+          <el-table-column label="栏目" width="130" align="center" show-overflow-tooltip>
             <template #default="{ row }">
               {{ getCategoryName(row.category_id) }}
             </template>
           </el-table-column>
 
-          <el-table-column label="访问权限" width="120" align="center">
+          <el-table-column label="权限 / 积分" width="120" align="center">
             <template #default="{ row }">
-              <el-tag :type="accessTypeTag(row.access_type)" size="small" effect="plain">
+              <el-tag :type="accessTypeTag(row.access_type)" size="small" effect="light">
                 {{ accessTypeLabel(row.access_type) }}
+                <template v-if="row.access_type === 'points' && Number(row.points_cost || 0) > 0">
+                  · {{ Number(row.points_cost) }}
+                </template>
               </el-tag>
             </template>
           </el-table-column>
 
-          <el-table-column label="积分" width="90" align="center">
+          <el-table-column label="评论" width="76" align="center">
             <template #default="{ row }">
-              {{ Number(row.points_cost || 0) }}
-            </template>
-          </el-table-column>
-
-          <el-table-column label="评论" width="90" align="center">
-            <template #default="{ row }">
-              <el-tag :type="Number(row.comment_enabled) === 1 ? 'success' : 'info'" size="small" effect="plain">
+              <el-tag :type="Number(row.comment_enabled) === 1 ? 'success' : 'info'" size="small" effect="light">
                 {{ Number(row.comment_enabled) === 1 ? '开启' : '关闭' }}
               </el-tag>
             </template>
           </el-table-column>
 
-          <el-table-column prop="view_count" label="浏览量" width="100" align="center" />
-          <el-table-column prop="like_count" label="点赞" width="90" align="center" />
-          <el-table-column prop="comment_count" label="评论数" width="100" align="center" />
-
-          <el-table-column label="状态" width="100" align="center">
+          <el-table-column label="数据" width="135" align="center">
             <template #default="{ row }">
-              <el-tag :type="statusType(row.status)" size="small" effect="plain">
+              <span class="metrics-inline" title="浏览 / 点赞 / 评论">
+                {{ row.view_count || 0 }} / {{ row.like_count || 0 }} / {{ row.comment_count || 0 }}
+              </span>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="状态" width="88" align="center">
+            <template #default="{ row }">
+              <el-tag :type="statusType(row.status)" size="small" effect="light">
                 {{ statusLabel(row.status) }}
               </el-tag>
             </template>
           </el-table-column>
 
-          <el-table-column label="发布时间" width="190" align="center" class-name="publish-time-column">
+          <el-table-column label="发布时间" width="160" align="center" class-name="publish-time-column">
             <template #default="{ row }">
-              <span class="publish-time-text">{{ row.published_at || row.created_at || '-' }}</span>
+              <span class="publish-time-text">{{ formatTime(row.published_at || row.created_at) }}</span>
             </template>
           </el-table-column>
 
-          <el-table-column label="操作" width="300" fixed="right" align="center" class-name="article-action-column">
+          <el-table-column label="操作" width="186" fixed="right" align="center" class-name="article-action-column">
             <template #default="{ row }">
               <div class="action-group">
-                <el-button type="primary" size="small" @click="goEdit(row.id)">编辑</el-button>
-                <el-button plain size="small" @click="handleViewUnlockLogs(row)">解锁记录</el-button>
-                <el-button type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+                <el-button link type="primary" size="small" @click="goEdit(row.id)">编辑</el-button>
+                <el-button link type="info" size="small" @click="handleViewUnlockLogs(row)">解锁记录</el-button>
+                <el-button link type="danger" size="small" @click="handleDelete(row)">删除</el-button>
               </div>
             </template>
           </el-table-column>
@@ -165,11 +186,12 @@
       </div>
 
       <div class="pagination-bar">
-        <div class="pagination-total">共 {{ pagination.total }} 条</div>
+        <div class="pagination-total">共 {{ pagination.total }} 篇文章</div>
         <el-pagination
           v-model:current-page="pagination.page"
           v-model:page-size="pagination.page_size"
           background
+          small
           layout="sizes, prev, pager, next, jumper"
           :total="pagination.total"
           :page-sizes="[10, 20, 50, 100]"
@@ -179,7 +201,7 @@
       </div>
     </el-card>
 
-    <el-dialog v-model="unlockDialogVisible" title="文章解锁记录" width="760px">
+    <el-dialog v-model="unlockDialogVisible" title="文章解锁记录" width="720px">
       <el-table :data="unlockLogs" border>
         <el-table-column prop="id" label="ID" width="80" align="center" />
         <el-table-column label="用户" min-width="160">
@@ -199,7 +221,7 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh, Search } from '@element-plus/icons-vue'
@@ -215,6 +237,7 @@ const categoryOptions = ref([])
 const unlockDialogVisible = ref(false)
 const unlockLogs = ref([])
 const selectedRows = ref([])
+const showMoreFilters = ref(false)
 
 const pagination = reactive({
   page: 1,
@@ -228,6 +251,13 @@ const filters = reactive({
   status: undefined,
   access_type: undefined,
   comment_enabled: undefined,
+})
+
+const activeMoreFilterCount = computed(() => {
+  let count = 0
+  if (filters.access_type) count += 1
+  if (filters.comment_enabled !== undefined && filters.comment_enabled !== '') count += 1
+  return count
 })
 
 onMounted(async () => {
@@ -298,11 +328,11 @@ function handleSizeChange() {
 }
 
 function goCreate() {
-  router.push('/admin/articles/create')
+  router.push('/articles/create')
 }
 
 function goEdit(id) {
-  router.push(`/admin/articles/edit/${id}`)
+  router.push(`/articles/edit/${id}`)
 }
 
 function getCategoryName(id) {
@@ -326,7 +356,7 @@ function accessTypeLabel(type) {
   return ({
     public: '公开',
     login: '登录可见',
-    points: '积分解锁',
+    points: '积分',
   })[type] || '公开'
 }
 
@@ -336,6 +366,11 @@ function accessTypeTag(type) {
     login: 'warning',
     points: 'danger',
   })[type] || 'info'
+}
+
+function formatTime(value) {
+  if (!value) return '-'
+  return String(value).slice(0, 16).replace('T', ' ')
 }
 
 async function handleViewUnlockLogs(row) {
@@ -421,7 +456,6 @@ function flattenCategories(source, depth = 0) {
 .article-card {
   height: 100%;
   min-height: 0;
-  border-radius: 18px;
 }
 
 .article-card :deep(.el-card__body) {
@@ -429,31 +463,44 @@ function flattenCategories(source, depth = 0) {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 20px;
+  padding: var(--card-padding, 16px);
 }
 
 .toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
 }
 
 .toolbar-left,
 .toolbar-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
+.sub-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 9px;
+  background: var(--color-bg-soft);
+  border: 1px solid var(--color-border-light);
+}
+
 .keyword-input {
-  width: 260px;
+  width: 210px;
 }
 
 .icon-button {
-  width: 42px;
+  width: 34px;
   padding: 0;
 }
 
@@ -473,39 +520,55 @@ function flattenCategories(source, depth = 0) {
 .title-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
-.title-text {
+.title-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--color-text);
+  font-size: 13.5px;
   font-weight: 600;
+  cursor: pointer;
+  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  &:hover {
+    color: var(--color-primary);
+  }
 }
 
 .flag-group {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
 .summary-text {
-  margin-top: 4px;
+  margin-top: 2px;
   font-size: 12px;
-  color: var(--el-text-color-secondary);
+  color: var(--color-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.metrics-inline {
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .action-group {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: nowrap;
-  min-width: 260px;
 }
 
 .action-group :deep(.el-button) {
@@ -515,6 +578,9 @@ function flattenCategories(source, depth = 0) {
 .publish-time-text {
   display: inline-block;
   white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .table-wrapper :deep(.publish-time-column .cell),
@@ -527,24 +593,12 @@ function flattenCategories(source, depth = 0) {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-top: 16px;
+  padding-top: 12px;
 }
 
 .pagination-total {
-  color: var(--el-text-color-secondary);
-  font-size: 14px;
-}
-
-@media (max-width: 1200px) {
-  .toolbar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .toolbar-left,
-  .toolbar-right {
-    justify-content: space-between;
-  }
+  color: var(--color-text-muted);
+  font-size: 13px;
 }
 
 @media (max-width: 768px) {

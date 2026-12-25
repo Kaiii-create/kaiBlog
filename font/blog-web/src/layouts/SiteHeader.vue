@@ -4,7 +4,7 @@
       <router-link to="/" class="brand">
         <span class="brand-badge" :class="{ 'has-logo': !!siteLogo }">
           <img v-if="siteLogo" :src="siteLogo" :alt="siteName" class="brand-logo" />
-          <span v-else>K</span>
+          <span v-else>{{ brandInitial }}</span>
         </span>
         <div class="brand-copy">
           <strong>{{ siteName }}</strong>
@@ -12,7 +12,7 @@
         </div>
       </router-link>
 
-      <nav v-if="showHeaderNav" class="desktop-nav">
+      <nav v-if="showHeaderNav" class="desktop-nav" aria-label="主导航">
         <button type="button" class="nav-link" :class="{ active: route.path === '/' }" @click="router.push('/')">
           首页
         </button>
@@ -26,12 +26,13 @@
               @click="item.path && navigateTo(item)"
             >
               <span>{{ item.title }}</span>
-              <span class="nav-caret">▾</span>
+              <ChevronDown class="nav-caret" :size="14" aria-hidden="true" />
             </button>
 
             <div class="nav-panel">
               <button v-if="item.path" type="button" class="nav-panel-overview" @click="navigateTo(item)">
-                进入 {{ item.title }}
+                <span>进入 {{ item.title }}</span>
+                <ArrowUpRight :size="14" aria-hidden="true" />
               </button>
 
               <div class="nav-panel-grid">
@@ -56,22 +57,37 @@
             {{ item.title }}
           </button>
         </template>
-
-        <button type="button" class="nav-link" :class="{ active: route.path === '/search' }" @click="router.push('/search')">
-          搜索
-        </button>
       </nav>
 
       <div class="header-actions">
-        <button class="theme-toggle" type="button" @click="appStore.toggleDarkMode($event)">
-          <span class="theme-icon">{{ appStore.darkMode ? '☀' : '☾' }}</span>
+        <button
+          class="icon-action"
+          :class="{ active: route.path === '/search' }"
+          type="button"
+          aria-label="搜索文章"
+          title="搜索"
+          @click="router.push('/search')"
+        >
+          <Search :size="17" aria-hidden="true" />
+        </button>
+
+        <button
+          class="icon-action theme-toggle"
+          type="button"
+          :aria-label="appStore.darkMode ? '切换至日间蓝白主题' : '切换至深色主题'"
+          :title="appStore.darkMode ? '切换日间模式' : '切换深色模式'"
+          @click="appStore.toggleDarkMode($event)"
+        >
+          <Sun v-if="appStore.darkMode" :size="17" aria-hidden="true" />
+          <Moon v-else :size="17" aria-hidden="true" />
         </button>
 
         <template v-if="userStore.isLoggedIn">
           <el-dropdown trigger="click">
             <button class="user-entry" type="button">
-              <el-avatar :size="30" :icon="userAvatar ? undefined : UserFilled" :src="userAvatar || undefined" />
+              <el-avatar :size="28" :icon="userAvatar ? undefined : UserFilled" :src="userAvatar || undefined" />
               <span>{{ userStore.nickname || '用户' }}</span>
+              <ChevronDown :size="14" class="user-caret" aria-hidden="true" />
             </button>
             <template #dropdown>
               <el-dropdown-menu>
@@ -88,10 +104,14 @@
           <router-link v-if="showRegisterEntry" to="/register" class="header-link-btn primary-btn">注册</router-link>
         </template>
 
-        <button v-if="showHeaderNav" class="menu-toggle" type="button" @click="mobileMenuOpen = !mobileMenuOpen">
-          <span></span>
-          <span></span>
-          <span></span>
+        <button
+          v-if="showHeaderNav"
+          class="icon-action menu-toggle"
+          type="button"
+          aria-label="打开导航菜单"
+          @click="mobileMenuOpen = !mobileMenuOpen"
+        >
+          <Menu :size="19" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -101,19 +121,21 @@
     </transition>
 
     <transition name="mobile-slide">
-      <aside v-if="mobileMenuOpen" class="mobile-panel">
+      <aside v-if="mobileMenuOpen" class="mobile-panel" aria-label="移动端导航">
         <div class="mobile-panel-head">
           <div class="mobile-brand">
             <span class="brand-badge mobile-brand-badge" :class="{ 'has-logo': !!siteLogo }">
               <img v-if="siteLogo" :src="siteLogo" :alt="siteName" class="brand-logo" />
-              <span v-else>K</span>
+              <span v-else>{{ brandInitial }}</span>
             </span>
             <div>
               <strong>{{ siteName }}</strong>
               <p>{{ siteTagline }}</p>
             </div>
           </div>
-          <button type="button" class="mobile-close" @click="mobileMenuOpen = false">×</button>
+          <button type="button" class="icon-action mobile-close" aria-label="关闭导航菜单" @click="mobileMenuOpen = false">
+            <X :size="18" aria-hidden="true" />
+          </button>
         </div>
 
         <section class="mobile-section">
@@ -132,7 +154,7 @@
                   @click="toggleMobileNav(item)"
                 >
                   <span>{{ item.title }}</span>
-                  <span class="mobile-caret" :class="{ open: isMobileNavOpen(item) }">▾</span>
+                  <ChevronDown class="mobile-caret" :class="{ open: isMobileNavOpen(item) }" :size="15" aria-hidden="true" />
                 </button>
 
                 <div v-if="isMobileNavOpen(item)" class="mobile-subnav">
@@ -193,6 +215,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { UserFilled } from '@element-plus/icons-vue'
+import { ArrowUpRight, ChevronDown, Menu, Moon, Search, Sun, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { resolveAssetUrl } from '../api'
 import { useAppStore } from '../stores/app'
@@ -206,7 +229,8 @@ const mobileMenuOpen = ref(false)
 const mobileExpandedKeys = ref({})
 
 const siteName = computed(() => appStore.site.name || 'KaiBlog')
-const siteTagline = computed(() => appStore.site.description || '懂一点技术的咸鱼')
+const brandInitial = computed(() => (siteName.value || 'K').slice(0, 1).toUpperCase())
+const siteTagline = computed(() => appStore.site.description || '分享技术，记录成长')
 const siteLogo = computed(() => {
   const logo = appStore.site.logo || ''
   return logo ? resolveAssetUrl(logo) : ''
@@ -323,45 +347,48 @@ watch(
   position: sticky;
   top: 0;
   z-index: 120;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: var(--header-bg);
   border-bottom: 1px solid var(--color-border);
 }
 
 .header-inner {
-  min-height: 78px;
+  min-height: 70px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 20px;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  color: inherit;
+  gap: 11px;
+  color: var(--color-text);
   flex-shrink: 0;
 }
 
 .brand-badge {
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: #ffffff;
+  font-size: 1rem;
   font-weight: 800;
-  background: linear-gradient(135deg, #0f82ff, #30cfd0);
-  box-shadow: 0 14px 30px rgba(15, 130, 255, 0.24);
+  background: var(--gradient-primary);
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.22);
 }
 
 .brand-badge.has-logo {
   padding: 0;
   overflow: hidden;
-  background: #fff;
+  background: #ffffff;
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
 }
 
 .brand-logo {
@@ -377,26 +404,29 @@ watch(
   gap: 2px;
 
   strong {
-    font-size: 1.02rem;
-    line-height: 1.1;
+    font-size: 0.98rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: var(--color-text);
   }
 
   span {
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     color: var(--color-text-muted);
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
 .desktop-nav {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   flex: 1;
   justify-content: center;
-  padding: 6px;
-  border-radius: 999px;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
 }
 
 .nav-group {
@@ -404,46 +434,58 @@ watch(
 }
 
 .nav-link {
-  border: 0;
+  border: 1px solid transparent;
   background: transparent;
-  padding: 10px 16px;
-  border-radius: 999px;
+  padding: 8px 15px;
+  border-radius: 10px;
   color: var(--color-text-secondary);
-  font-size: 0.92rem;
-  transition: 0.25s ease;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
 
-  &.active,
   &:hover {
-    color: var(--color-text);
+    color: var(--color-primary);
     background: var(--color-bg-elevated);
+  }
+
+  &.active {
+    color: var(--color-primary);
+    font-weight: 600;
+    background: var(--color-bg-elevated);
+    border-color: color-mix(in srgb, var(--color-primary) 18%, transparent);
   }
 }
 
 .nav-caret {
-  font-size: 0.72rem;
-  opacity: 0.72;
+  opacity: 0.7;
+  transition: transform 0.2s ease;
+}
+
+.nav-group:hover .nav-caret {
+  transform: rotate(180deg);
 }
 
 .nav-panel {
   position: absolute;
-  top: calc(100% + 12px);
+  top: calc(100% + 10px);
   left: 0;
-  min-width: 240px;
-  padding: 14px;
-  border-radius: 20px;
+  min-width: 236px;
+  padding: 10px;
+  border-radius: 16px;
   border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-bg-card) 95%, transparent);
-  box-shadow: 0 24px 60px rgba(8, 15, 32, 0.18);
+  background: var(--color-bg-card);
+  box-shadow: var(--shadow-lg);
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(6px);
   pointer-events: none;
-  transition: opacity 0.22s ease, transform 0.22s ease;
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
-.nav-group:hover .nav-panel {
+.nav-group:hover .nav-panel,
+.nav-group:focus-within .nav-panel {
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
@@ -458,16 +500,21 @@ watch(
 }
 
 .nav-panel-overview {
-  padding: 10px 12px 12px;
-  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background: var(--color-bg-elevated);
+  font-size: 0.86rem;
   font-weight: 600;
-  color: var(--color-text);
+  color: var(--color-primary);
 }
 
 .nav-panel-grid {
   display: grid;
-  gap: 8px;
-  padding-top: 10px;
+  gap: 4px;
 }
 
 .nav-panel-link {
@@ -475,107 +522,128 @@ watch(
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
   color: var(--color-text-secondary);
+  font-size: 0.88rem;
+  transition: background-color 0.18s ease, color 0.18s ease;
 
   small {
-    color: var(--color-text-muted);
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--color-bg-elevated);
+    color: var(--color-primary);
+    font-size: 0.72rem;
   }
 
   &.active,
   &:hover {
-    color: var(--color-text);
-    background: color-mix(in srgb, var(--color-bg-elevated) 72%, transparent);
+    color: var(--color-primary);
+    background: var(--color-bg-elevated);
   }
 }
 
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   position: relative;
   z-index: 2;
   flex-shrink: 0;
 }
 
-.theme-toggle,
-.user-entry,
-.menu-toggle,
-.mobile-close,
-.mobile-action,
-.header-link-btn {
+.icon-action {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
   border: 1px solid var(--color-border);
   background: var(--color-bg-card);
-  color: var(--color-text);
+  color: var(--color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+
+  &:hover,
+  &.active {
+    color: var(--color-primary);
+    border-color: var(--color-border-hover);
+    background: var(--color-bg-elevated);
+  }
 }
 
 .header-link-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
-  padding: 0 18px;
-  border-radius: 999px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
+  transition: all 0.2s ease;
 }
 
-.theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  border-radius: 999px;
-  padding: 9px 14px;
+.ghost-btn {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+
+  &:hover {
+    border-color: var(--color-border-hover);
+    color: var(--color-primary);
+    background: var(--color-bg-elevated);
+  }
 }
 
-.theme-icon {
-  font-size: 1rem;
+.primary-btn {
+  background: var(--gradient-button);
+  border: 1px solid transparent;
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.22);
+
+  &:hover {
+    color: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+  }
 }
 
 .user-entry {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 12px 6px 6px;
+  gap: 8px;
+  padding: 4px 12px 4px 5px;
   border-radius: 999px;
-}
-
-.ghost-btn {
-  background: transparent;
-  border-color: var(--color-border);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-card);
   color: var(--color-text);
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+
+  &:hover {
+    border-color: var(--color-border-hover);
+    background: var(--color-bg-elevated);
+  }
 }
 
-.primary-btn {
-  background: linear-gradient(135deg, #0f82ff, #356dff);
-  border: none;
-  color: #fff;
+.user-caret {
+  color: var(--color-text-muted);
 }
 
 .menu-toggle {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
   display: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-
-  span {
-    width: 18px;
-    height: 2px;
-    background: currentColor;
-    border-radius: 999px;
-  }
 }
 
 .mobile-mask {
   position: fixed;
   inset: 0;
   z-index: 120;
-  background: rgba(5, 10, 18, 0.62);
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(4px);
 }
 
 .mobile-panel {
@@ -583,12 +651,12 @@ watch(
   right: 0;
   top: 0;
   z-index: 130;
-  width: min(340px, 85vw);
+  width: min(336px, 86vw);
   height: 100vh;
-  padding: 22px;
-  background: color-mix(in srgb, var(--color-bg) 98%, #0d1730 2%);
+  padding: 20px;
+  background: var(--color-bg-card);
   border-left: 1px solid var(--color-border);
-  box-shadow: -20px 0 60px rgba(0, 0, 0, 0.16);
+  box-shadow: -18px 0 48px rgba(15, 23, 42, 0.14);
   overflow-y: auto;
 }
 
@@ -597,18 +665,25 @@ watch(
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .mobile-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
+
+  strong {
+    display: block;
+    color: var(--color-text);
+  }
 
   p {
-    margin-top: 6px;
+    margin-top: 4px;
     color: var(--color-text-muted);
-    font-size: 0.86rem;
+    font-size: 0.82rem;
   }
 }
 
@@ -616,25 +691,17 @@ watch(
   flex-shrink: 0;
 }
 
-.mobile-close {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  font-size: 1.5rem;
-  -webkit-tap-highlight-color: transparent;
-}
-
 .mobile-nav,
 .mobile-actions {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .mobile-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .mobile-account-section {
@@ -644,9 +711,9 @@ watch(
 }
 
 .mobile-section-title {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   color: var(--color-text-muted);
   text-transform: uppercase;
 }
@@ -654,19 +721,21 @@ watch(
 .mobile-nav-group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .mobile-link,
 .mobile-action,
 .mobile-sublink {
-  border-radius: 14px;
-  padding: 13px 14px;
+  border-radius: 12px;
+  padding: 12px 14px;
   color: var(--color-text);
   border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-bg-elevated) 96%, #fff 4%);
+  background: var(--color-bg);
   text-align: left;
-  -webkit-tap-highlight-color: transparent;
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-decoration: none;
 }
 
 .mobile-link-toggle {
@@ -686,16 +755,17 @@ watch(
 .mobile-subnav {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-left: 10px;
+  gap: 6px;
+  padding-left: 12px;
 }
 
 .mobile-overview,
 .mobile-sublink.active,
 .mobile-link.active {
-  background: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg-elevated) 86%);
-  border-color: color-mix(in srgb, var(--color-primary) 34%, var(--color-border) 66%);
+  background: var(--color-bg-elevated);
+  border-color: var(--color-border-hover);
   color: var(--color-primary);
+  font-weight: 600;
 }
 
 .mobile-sublink {
@@ -709,7 +779,7 @@ watch(
 }
 
 .danger {
-  color: #e05b65;
+  color: var(--color-danger);
 }
 
 .full-width {
@@ -720,7 +790,7 @@ watch(
 .mobile-fade-leave-active,
 .mobile-slide-enter-active,
 .mobile-slide-leave-active {
-  transition: 0.24s ease;
+  transition: 0.22s ease;
 }
 
 .mobile-fade-enter-from,
@@ -744,34 +814,6 @@ watch(
 
   .menu-toggle {
     display: inline-flex;
-  }
-}
-
-@media (hover: none) {
-  .mobile-close,
-  .mobile-link,
-  .mobile-action,
-  .mobile-sublink {
-    transition: none;
-  }
-
-  .mobile-close:hover,
-  .mobile-link:hover,
-  .mobile-action:hover,
-  .mobile-sublink:hover {
-    background: color-mix(in srgb, var(--color-bg-elevated) 96%, #fff 4%);
-    color: var(--color-text);
-    border-color: var(--color-border);
-    box-shadow: none;
-    transform: none;
-  }
-
-  .mobile-link.active:hover,
-  .mobile-sublink.active:hover,
-  .mobile-overview:hover {
-    background: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg-elevated) 86%);
-    border-color: color-mix(in srgb, var(--color-primary) 34%, var(--color-border) 66%);
-    color: var(--color-primary);
   }
 }
 </style>

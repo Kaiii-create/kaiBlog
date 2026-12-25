@@ -195,6 +195,7 @@ export const adminApi = {
   // ---- 系统配置 ----
   async getConfig() { return api.get('/admin/config') },
   async updateConfig(data) { return api.put('/admin/config', data) },
+  async testCosConfig(data) { return api.post('/admin/config/test-cos', data) },
   async createConfig(data) { return api.post('/admin/config', data) },
   async deleteConfig(id) { return api.delete(`/admin/config/${id}`) },
   async getConfigGroups() { return api.get('/admin/configGroups') },
@@ -237,7 +238,9 @@ export const adminApi = {
   async getAiTaskDetail(id) { return api.get(`/admin/ai-tasks/${id}`) },
   async deleteAiTask(id) { return api.delete(`/admin/ai-tasks/${id}`) },
   async retryAiTask(id) { return api.post(`/admin/ai-tasks/${id}/run`) },
-  async batchRetryAiTasks(batch = 5) { return api.post('/admin/ai-tasks/consume', { batch }) },
+  async batchRetryAiTasks(batch = 5) { return api.post('/admin/ai-tasks/consume', { batch }, { timeout: 120000 }) },
+  async publishAiTask(id) { return api.post(`/admin/ai-tasks/${id}/publish`, {}, { timeout: 60000 }) },
+  async batchPublishAiTasks(batch = 3) { return api.post('/admin/ai-tasks/batch-publish', { batch }, { timeout: 120000 }) },
   async cleanupAiTasks() { return api.delete('/admin/ai-tasks/cleanup') },
   async getAiTaskStats() { return api.get('/admin/ai-tasks/stats') },
 

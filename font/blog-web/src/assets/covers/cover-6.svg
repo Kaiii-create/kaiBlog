@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 475" fill="none">
+  <defs>
+    <linearGradient id="bg6" x1="0" y1="0" x2="800" y2="475" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F6FAFF"/>
+      <stop offset="100%" stop-color="#E2EEFF"/>
+    </linearGradient>
+    <linearGradient id="arch6a" x1="120" y1="90" x2="660" y2="460" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="arch6b" x1="260" y1="140" x2="720" y2="475" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#DBEAFE" stop-opacity="0.5"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="475" fill="url(#bg6)"/>
+  <path d="M90 475 V260 C90 155 175 70 280 70 C385 70 470 155 470 260 V475 Z" fill="url(#arch6a)" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="2"/>
+  <path d="M310 475 V290 C310 202 382 130 470 130 C558 130 630 202 630 290 V475 Z" fill="url(#arch6b)" stroke="#FFFFFF" stroke-width="2"/>
+  <path d="M510 475 V330 C510 265 562 212 628 212 C694 212 746 265 746 330 V475 Z" fill="#2563EB" fill-opacity="0.14" stroke="#93C5FD" stroke-opacity="0.6" stroke-width="1.5"/>
+  <circle cx="628" cy="116" r="44" fill="#38BDF8" fill-opacity="0.22"/>
+</svg>

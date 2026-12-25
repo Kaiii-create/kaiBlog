@@ -1,7 +1,17 @@
 User-agent: *
 Allow: /
+Allow: /api/articles
+Allow: /api/tutorials
+Allow: /api/categories
+Allow: /api/home
+Allow: /api/config
+Allow: /api/seo
 Disallow: /admin/
-Disallow: /api/
+Disallow: /kaiii/
+Disallow: /api/auth/
+Disallow: /api/user/
 Disallow: /runtime/
 Disallow: /vendor/
 Disallow: /think/
+
+Sitemap: https://www.kaiii.top/sitemap.xml

@@ -44,6 +44,7 @@ Route::group('', function () {
     Route::post('upload', 'UploadController/upload');
     Route::delete('upload/:id', 'UploadController/delete');
 
+    Route::post('config/test-cos', 'ConfigController/testCos');
     Route::get('config', 'ConfigController/index');
     Route::put('config', 'ConfigController/update');
     Route::post('config', 'ConfigController/save');

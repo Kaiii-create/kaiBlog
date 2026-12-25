@@ -1,7 +1,12 @@
 <template>
   <header class="admin-header">
     <div class="header-left">
-      <button class="tool-btn" @click="themeStore.toggleSidebar()" :title="themeStore.sidebarCollapsed ? '展开侧栏' : '折叠侧栏'">
+      <button
+        type="button"
+        class="tool-btn"
+        @click="themeStore.toggleSidebar()"
+        :title="themeStore.sidebarCollapsed ? '展开侧栏' : '折叠侧栏'"
+      >
         <el-icon :size="16">
           <Expand v-if="themeStore.sidebarCollapsed" />
           <Fold v-else />
@@ -9,8 +14,14 @@
       </button>
 
       <div v-if="themeStore.layoutMode === 'default'" class="tab-track">
-        <button class="tool-btn nav-btn" @click="scrollTabs('left')" title="查看左侧导航">
-          <el-icon :size="14"><ArrowLeft /></el-icon>
+        <button
+          v-if="tabsStore.tabList.length > 4"
+          type="button"
+          class="tool-btn nav-btn"
+          @click="scrollTabs('left')"
+          title="向左滚动标签"
+        >
+          <el-icon :size="13"><ArrowLeft /></el-icon>
         </button>
 
         <div ref="tabListRef" class="tab-list">
@@ -18,19 +29,34 @@
             v-for="tab in tabsStore.tabList"
             :key="tab.path"
             class="tab-chip"
-            :class="{ active: route.path === tab.path }"
+            :class="{ active: isTabActive(tab.path) }"
             :data-path="tab.path"
             @click="goToTab(tab.path)"
+            @auxclick.middle.prevent="tab.closable && closeTab(tab.path)"
+            @contextmenu.prevent="openContextMenu($event, tab)"
           >
+            <span class="tab-chip__dot" v-if="isTabActive(tab.path)" />
             <span class="tab-chip__text">{{ tab.title }}</span>
-            <button v-if="tab.closable" class="tab-chip__close" @click.stop="closeTab(tab.path)">
+            <button
+              v-if="tab.closable"
+              type="button"
+              class="tab-chip__close"
+              title="关闭标签"
+              @click.stop="closeTab(tab.path)"
+            >
               <el-icon :size="11"><Close /></el-icon>
             </button>
           </div>
         </div>
 
-        <button class="tool-btn nav-btn" @click="scrollTabs('right')" title="查看右侧导航">
-          <el-icon :size="14"><ArrowRight /></el-icon>
+        <button
+          v-if="tabsStore.tabList.length > 4"
+          type="button"
+          class="tool-btn nav-btn"
+          @click="scrollTabs('right')"
+          title="向右滚动标签"
+        >
+          <el-icon :size="13"><ArrowRight /></el-icon>
         </button>
       </div>
 
@@ -74,30 +100,32 @@
     </div>
 
     <div class="header-right">
-      <button class="tool-btn" @click="searchVisible = true" title="搜索菜单">
-        <el-icon :size="15"><Search /></el-icon>
+      <button type="button" class="search-trigger" @click="openSearch" title="快速跳转 (Ctrl + K)">
+        <el-icon :size="14"><Search /></el-icon>
+        <span class="search-trigger__label">快速搜索</span>
+        <kbd class="search-trigger__kbd">Ctrl K</kbd>
       </button>
 
-      <button class="tool-btn" @click="toggleFullscreen" :title="isFullscreen ? '退出全屏' : '全屏'">
+      <button
+        type="button"
+        class="tool-btn"
+        @click="themeStore.toggleTheme()"
+        :title="themeStore.isDark ? '切换浅色模式' : '切换暗黑模式'"
+      >
+        <el-icon :size="15">
+          <Sunny v-if="themeStore.isDark" />
+          <Moon v-else />
+        </el-icon>
+      </button>
+
+      <button type="button" class="tool-btn hide-sm" @click="toggleFullscreen" :title="isFullscreen ? '退出全屏' : '全屏'">
         <el-icon :size="15"><FullScreen v-if="!isFullscreen" /><Close v-else /></el-icon>
       </button>
 
-      <el-switch
-        v-model="themeStore.themeMode"
-        inline-prompt
-        :active-icon="Moon"
-        :inactive-icon="Sunny"
-        class="theme-switch"
-      />
-
-      <button class="tool-btn" @click="settingsVisible = true" title="布局设置">
-        <el-icon :size="15"><Setting /></el-icon>
-      </button>
-
-      <el-popover placement="bottom-end" :width="360" trigger="click" @before-enter="openMessagePanel">
+      <el-popover placement="bottom-end" :width="340" trigger="click" @before-enter="openMessagePanel">
         <template #reference>
           <el-badge :value="unreadCount" :hidden="unreadCount === 0" class="notif-badge">
-            <button class="tool-btn" title="消息通知">
+            <button type="button" class="tool-btn" title="消息通知">
               <el-icon :size="15"><Bell /></el-icon>
             </button>
           </el-badge>
@@ -109,13 +137,16 @@
               <strong>消息通知</strong>
               <span>最近 8 条</span>
             </div>
-            <el-button text type="primary" @click="markAllMessagesRead" :disabled="!unreadCount">全部已读</el-button>
+            <el-button text type="primary" size="small" @click="markAllMessagesRead" :disabled="!unreadCount">
+              全部已读
+            </el-button>
           </div>
 
           <div v-if="messages.length" class="message-list">
             <button
               v-for="msg in messages"
               :key="msg.id"
+              type="button"
               class="message-item"
               :class="{ unread: !msg.read }"
               @click="handleMessageClick(msg)"
@@ -128,17 +159,21 @@
             </button>
           </div>
 
-          <el-empty v-else description="暂无消息" :image-size="56" />
+          <el-empty v-else description="暂无消息" :image-size="52" />
 
           <div class="message-panel__foot">
-            <el-button text type="primary" @click="router.push('/messages')">进入消息中心</el-button>
+            <el-button text type="primary" size="small" @click="router.push('/messages')">进入消息中心</el-button>
           </div>
         </div>
       </el-popover>
 
+      <button type="button" class="tool-btn" @click="settingsVisible = true" title="外观与布局设置">
+        <el-icon :size="15"><Setting /></el-icon>
+      </button>
+
       <el-dropdown trigger="click">
         <span class="user-card">
-          <el-avatar :size="38" icon="UserFilled" class="user-avatar" />
+          <el-avatar :size="30" icon="UserFilled" class="user-avatar" />
           <span class="user-copy">
             <strong class="user-name">{{ adminStore.nickname || '管理员' }}</strong>
             <span class="user-role">{{ adminStore.isSuperAdmin ? '超级管理员' : '平台账号' }}</span>
@@ -147,7 +182,11 @@
         </span>
         <template #dropdown>
           <el-dropdown-menu>
-            <el-dropdown-item @click="handleLogout">
+            <el-dropdown-item @click="router.push('/settings')">
+              <el-icon><Setting /></el-icon>
+              系统配置
+            </el-dropdown-item>
+            <el-dropdown-item divided @click="handleLogout">
               <el-icon><SwitchButton /></el-icon>
               退出登录
             </el-dropdown-item>
@@ -156,33 +195,81 @@
       </el-dropdown>
     </div>
 
-    <el-dialog v-model="searchVisible" title="搜索菜单" width="520px" top="14vh" append-to-body>
-      <el-input v-model="searchKeyword" placeholder="输入菜单名称或路径..." size="large" clearable @keyup.enter="doSearch">
+    <!-- 右键标签菜单 -->
+    <teleport to="body">
+      <div
+        v-if="contextMenu.visible"
+        class="tab-context-menu"
+        :style="{ left: contextMenu.x + 'px', top: contextMenu.y + 'px' }"
+        @click.stop
+        @contextmenu.prevent
+      >
+        <button
+          type="button"
+          class="ctx-item"
+          :disabled="contextMenu.tab?.closable === false"
+          @click="ctxCloseCurrent"
+        >
+          关闭当前
+        </button>
+        <button type="button" class="ctx-item" @click="ctxCloseOthers">关闭其他</button>
+        <button type="button" class="ctx-item" @click="ctxCloseRight">关闭右侧</button>
+        <button type="button" class="ctx-item" @click="ctxCloseAll">关闭全部</button>
+      </div>
+      <div v-if="contextMenu.visible" class="ctx-overlay" @click="closeContextMenu" />
+    </teleport>
+
+    <!-- Ctrl+K 命令面板 -->
+    <el-dialog
+      v-model="searchVisible"
+      title="快速跳转与操作"
+      width="520px"
+      top="12vh"
+      append-to-body
+      @opened="focusSearchInput"
+    >
+      <el-input
+        ref="searchInputRef"
+        v-model="searchKeyword"
+        placeholder="输入菜单名称、路径，或快捷操作（如：发布文章、暗黑模式）..."
+        size="large"
+        clearable
+        @keyup.enter="doSearch"
+      >
         <template #prefix><el-icon><Search /></el-icon></template>
       </el-input>
 
-      <div class="search-results" v-if="searchKeyword">
-        <div v-for="item in searchResults" :key="item.path" class="search-item" @click="goToTab(item.path)">
+      <div class="search-results">
+        <div v-if="!searchKeyword" class="search-group-title">常用快捷操作</div>
+        <div
+          v-for="item in displaySearchItems"
+          :key="item.key"
+          class="search-item"
+          @click="runSearchItem(item)"
+        >
           <div class="search-item-icon">
-            <el-icon :size="16"><component :is="item.icon" /></el-icon>
+            <el-icon :size="15"><component :is="item.icon" /></el-icon>
           </div>
           <div class="search-item-copy">
             <span>{{ item.title }}</span>
-            <small>{{ item.parentTitle || item.path }}</small>
+            <small>{{ item.subtitle }}</small>
           </div>
+          <span class="search-item-tag">{{ item.kind }}</span>
         </div>
-        <el-empty v-if="!searchResults.length" description="没有匹配的菜单" :image-size="40" />
+        <el-empty v-if="searchKeyword && !displaySearchItems.length" description="没有匹配的菜单或操作" :image-size="44" />
       </div>
     </el-dialog>
 
-    <el-drawer v-model="settingsVisible" title="布局配置" size="360px" append-to-body>
+    <!-- 外观与布局设置抽屉 -->
+    <el-drawer v-model="settingsVisible" title="工作台外观与布局" size="340px" append-to-body>
       <div class="layout-settings">
         <section class="setting-section">
-          <div class="section-title">布局方式</div>
+          <div class="section-title">导航布局</div>
           <div class="layout-grid">
             <button
               v-for="item in layoutOptions"
               :key="item.value"
+              type="button"
               class="layout-card"
               :class="{ active: themeStore.layoutMode === item.value }"
               @click="themeStore.updateLayoutSettings({ layoutMode: item.value })"
@@ -194,68 +281,59 @@
         </section>
 
         <section class="setting-section">
-          <div class="section-title">全局</div>
+          <div class="section-title">视觉与密度</div>
 
           <div class="setting-row">
             <span>暗黑模式</span>
             <el-switch v-model="themeStore.themeMode" inline-prompt :active-icon="Moon" :inactive-icon="Sunny" />
           </div>
 
-          <div class="setting-row transition-row">
-            <span>后台页面切换动画</span>
+          <div class="setting-row">
+            <span>侧边栏风格</span>
+            <el-segmented
+              :model-value="themeStore.sidebarTheme"
+              :options="[
+                { label: '浅色', value: 'light' },
+                { label: '深海', value: 'dark' },
+              ]"
+              size="small"
+              @update:model-value="themeStore.updateLayoutSettings({ sidebarTheme: $event })"
+            />
+          </div>
+
+          <div class="setting-row">
+            <span>表格与界面密度</span>
+            <el-segmented
+              :model-value="themeStore.density"
+              :options="[
+                { label: '舒适', value: 'comfortable' },
+                { label: '紧凑', value: 'compact' },
+              ]"
+              size="small"
+              @update:model-value="themeStore.updateLayoutSettings({ density: $event })"
+            />
+          </div>
+
+          <div class="setting-row">
+            <span>页面切换动效</span>
             <el-select
               :model-value="themeStore.pageTransition"
-              style="width: 180px"
+              size="small"
+              style="width: 120px"
               @update:model-value="themeStore.updateLayoutSettings({ pageTransition: $event })"
             >
-              <el-option label="渐隐渐显" value="fade" />
-              <el-option label="右滑进入" value="slide-right" />
-              <el-option label="缩放进入" value="zoom-in" />
+              <el-option label="渐隐" value="fade" />
+              <el-option label="右滑" value="slide-right" />
+              <el-option label="缩放" value="zoom-in" />
             </el-select>
           </div>
         </section>
 
         <section class="setting-section">
-          <div class="section-title">侧边栏</div>
+          <div class="section-title">侧边栏细节</div>
 
           <div class="setting-row">
-            <span>侧边菜单栏背景色</span>
-            <el-color-picker
-              :model-value="themeStore.layoutSettings.sidebarBg || null"
-              clearable
-              @change="updateColor('sidebarBg', $event)"
-            />
-          </div>
-
-          <div class="setting-row">
-            <span>侧边菜单文字颜色</span>
-            <el-color-picker
-              :model-value="themeStore.layoutSettings.sidebarText || null"
-              clearable
-              @change="updateColor('sidebarText', $event)"
-            />
-          </div>
-
-          <div class="setting-row">
-            <span>侧边菜单激活项背景色</span>
-            <el-color-picker
-              :model-value="themeStore.layoutSettings.sidebarActiveBg || null"
-              clearable
-              @change="updateColor('sidebarActiveBg', $event)"
-            />
-          </div>
-
-          <div class="setting-row">
-            <span>侧边菜单激活项文字色</span>
-            <el-color-picker
-              :model-value="themeStore.layoutSettings.sidebarActiveText || null"
-              clearable
-              @change="updateColor('sidebarActiveText', $event)"
-            />
-          </div>
-
-          <div class="setting-row">
-            <span>显示侧边菜单顶栏(LOGO栏)</span>
+            <span>显示品牌 LOGO 栏</span>
             <el-switch
               :model-value="themeStore.showSidebarHeader"
               @update:model-value="themeStore.updateLayoutSettings({ showSidebarHeader: $event })"
@@ -263,23 +341,16 @@
           </div>
 
           <div class="setting-row">
-            <span>侧边菜单顶栏背景色</span>
-            <el-color-picker
-              :model-value="themeStore.layoutSettings.sidebarHeaderBg || null"
-              clearable
-              @change="updateColor('sidebarHeaderBg', $event)"
-            />
-          </div>
-
-          <div class="setting-row width-row">
-            <span>侧边菜单宽度(展开时)</span>
+            <span>侧边栏展开宽度</span>
             <div class="width-control">
               <el-input-number
                 :model-value="themeStore.sidebarWidth"
-                :min="220"
-                :max="320"
-                :step="10"
+                :min="200"
+                :max="280"
+                :step="8"
+                size="small"
                 controls-position="right"
+                style="width: 100px"
                 @update:model-value="themeStore.updateLayoutSettings({ sidebarWidth: $event })"
               />
               <span class="unit">px</span>
@@ -288,7 +359,7 @@
         </section>
 
         <div class="settings-footer">
-          <el-button class="reset-btn" @click="themeStore.resetLayoutSettings()">恢复默认</el-button>
+          <el-button class="reset-btn" @click="themeStore.resetLayoutSettings()">恢复默认设置</el-button>
         </div>
       </div>
     </el-drawer>
@@ -296,7 +367,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useAdminStore } from '../stores/admin'
@@ -318,6 +389,8 @@ import {
   ArrowLeft,
   ArrowRight,
   Setting,
+  EditPen,
+  Notebook,
 } from '@element-plus/icons-vue'
 import { adminApi } from '../api'
 
@@ -330,19 +403,70 @@ const tabsStore = useTabsStore()
 const searchVisible = ref(false)
 const settingsVisible = ref(false)
 const searchKeyword = ref('')
+const searchInputRef = ref(null)
 const isFullscreen = ref(false)
 const messages = ref([])
 const unreadCount = ref(0)
 const tabListRef = ref(null)
 
+const contextMenu = reactive({ visible: false, x: 0, y: 0, tab: null })
+
 const layoutOptions = [
-  { label: '默认', value: 'default' },
-  { label: '经典', value: 'classic' },
-  { label: '单栏', value: 'compact' },
-  { label: '双栏', value: 'split' },
+  { label: '默认侧栏', value: 'default' },
+  { label: '顶部导航', value: 'classic' },
+  { label: '单栏精简', value: 'compact' },
+  { label: '双栏分栏', value: 'split' },
 ]
 
 const dynamicMenus = computed(() => adminStore.menus)
+
+function normalizePath(path) {
+  if (!path) return '/dashboard'
+  if (path.startsWith('/admin/')) return path.slice(6)
+  return path
+}
+
+function isTabActive(path) {
+  return normalizePath(route.path) === normalizePath(path)
+}
+
+const quickCommands = computed(() => [
+  {
+    key: 'cmd:article-create',
+    title: '发布新文章',
+    subtitle: '/articles/create',
+    kind: '快捷操作',
+    icon: EditPen,
+    action: () => router.push('/articles/create'),
+  },
+  {
+    key: 'cmd:tutorial-create',
+    title: '新建教程',
+    subtitle: '/tutorials/create',
+    kind: '快捷操作',
+    icon: Notebook,
+    action: () => router.push('/tutorials/create'),
+  },
+  {
+    key: 'cmd:toggle-dark',
+    title: themeStore.isDark ? '切换为浅色模式' : '切换为暗黑模式',
+    subtitle: '立即切换全局主题外观',
+    kind: '主题',
+    icon: themeStore.isDark ? Sunny : Moon,
+    action: () => themeStore.toggleTheme(),
+  },
+  {
+    key: 'cmd:toggle-density',
+    title: themeStore.density === 'compact' ? '切换为舒适密度' : '切换为紧凑密度',
+    subtitle: '调整表格行高与卡片间距',
+    kind: '布局',
+    icon: Setting,
+    action: () =>
+      themeStore.updateLayoutSettings({
+        density: themeStore.density === 'compact' ? 'comfortable' : 'compact',
+      }),
+  },
+])
 
 const flattenedMenus = computed(() => {
   const list = []
@@ -350,10 +474,13 @@ const flattenedMenus = computed(() => {
     ;(menus || []).forEach((item) => {
       if (item.route_path) {
         list.push({
+          key: `menu:${item.route_path}`,
           path: item.route_path,
           title: item.name,
-          parentTitle,
+          subtitle: parentTitle ? `${parentTitle} · ${item.route_path}` : item.route_path,
+          kind: '页面',
           icon: getIcon(item.icon),
+          action: () => router.push(item.route_path),
         })
       }
       if (item.children?.length) walk(item.children, item.name)
@@ -363,11 +490,12 @@ const flattenedMenus = computed(() => {
   return list
 })
 
-const searchResults = computed(() => {
+const displaySearchItems = computed(() => {
   const keyword = searchKeyword.value.trim().toLowerCase()
-  if (!keyword) return []
-  return flattenedMenus.value.filter((item) =>
-    [item.title, item.parentTitle, item.path].filter(Boolean).some((text) => text.toLowerCase().includes(keyword))
+  if (!keyword) return quickCommands.value
+  const pool = [...quickCommands.value, ...flattenedMenus.value]
+  return pool.filter((item) =>
+    [item.title, item.subtitle, item.kind].filter(Boolean).some((text) => text.toLowerCase().includes(keyword))
   )
 })
 
@@ -381,8 +509,9 @@ function getIcon(name) {
 }
 
 function isTopMenuActive(menu) {
-  if (menu.route_path === route.path) return true
-  return !!menu.children?.some((child) => child.route_path === route.path)
+  const curr = normalizePath(route.path)
+  if (menu.route_path && normalizePath(menu.route_path) === curr) return true
+  return !!menu.children?.some((child) => normalizePath(child.route_path) === curr)
 }
 
 function handleTopMenuClick(menu) {
@@ -393,15 +522,11 @@ function handleTopMenuClick(menu) {
   if (menu.route_path) router.push(menu.route_path)
 }
 
-function updateColor(key, value) {
-  themeStore.updateLayoutSettings({ [key]: value || '' })
-}
-
 function syncActiveTabIntoView() {
   nextTick(() => {
     const wrap = tabListRef.value
     if (!wrap) return
-    const active = wrap.querySelector(`.tab-chip[data-path="${route.path}"]`)
+    const active = wrap.querySelector('.tab-chip.active')
     if (!active) return
 
     const chipLeft = active.offsetLeft
@@ -411,10 +536,7 @@ function syncActiveTabIntoView() {
 
     if (chipRight > viewRight) {
       wrap.scrollTo({ left: chipRight - wrap.clientWidth + 12, behavior: 'smooth' })
-      return
-    }
-
-    if (chipLeft < viewLeft) {
+    } else if (chipLeft < viewLeft) {
       wrap.scrollTo({ left: Math.max(chipLeft - 12, 0), behavior: 'smooth' })
     }
   })
@@ -423,11 +545,56 @@ function syncActiveTabIntoView() {
 function scrollTabs(direction) {
   const wrap = tabListRef.value
   if (!wrap) return
-  const distance = Math.max(240, Math.floor(wrap.clientWidth * 0.6))
+  const distance = Math.max(200, Math.floor(wrap.clientWidth * 0.6))
   const nextLeft = direction === 'left'
     ? Math.max(0, wrap.scrollLeft - distance)
     : wrap.scrollLeft + distance
   wrap.scrollTo({ left: nextLeft, behavior: 'smooth' })
+}
+
+function openContextMenu(e, tab) {
+  contextMenu.x = Math.min(e.clientX, window.innerWidth - 160)
+  contextMenu.y = Math.min(e.clientY, window.innerHeight - 170)
+  contextMenu.tab = tab
+  contextMenu.visible = true
+}
+
+function closeContextMenu() {
+  contextMenu.visible = false
+  contextMenu.tab = null
+}
+
+function ctxCloseCurrent() {
+  if (contextMenu.tab?.closable !== false) {
+    closeTab(contextMenu.tab.path)
+  }
+  closeContextMenu()
+}
+
+function ctxCloseOthers() {
+  if (contextMenu.tab) {
+    tabsStore.closeOther(contextMenu.tab.path)
+    if (!isTabActive(contextMenu.tab.path)) {
+      router.push(contextMenu.tab.path)
+    }
+  }
+  closeContextMenu()
+}
+
+function ctxCloseRight() {
+  if (contextMenu.tab) {
+    const fallback = tabsStore.closeRight(contextMenu.tab.path)
+    if (fallback) router.push(fallback)
+  }
+  closeContextMenu()
+}
+
+function ctxCloseAll() {
+  const fallback = tabsStore.closeAll()
+  if (fallback && !isTabActive(fallback)) {
+    router.push(fallback)
+  }
+  closeContextMenu()
 }
 
 async function loadUnreadCount() {
@@ -482,15 +649,30 @@ async function markAllMessagesRead() {
 }
 
 function closeTab(path) {
-  tabsStore.removeTab(path)
-  if (route.path === path) {
-    const fallback = tabsStore.tabList.at(-1)?.path || '/dashboard'
-    router.push(fallback)
+  const nextPath = tabsStore.removeTab(path)
+  if (nextPath) {
+    router.push(nextPath)
   }
 }
 
+function openSearch() {
+  searchVisible.value = true
+}
+
+function focusSearchInput() {
+  searchInputRef.value?.focus?.()
+}
+
 function doSearch() {
-  if (searchResults.value.length) goToTab(searchResults.value[0].path)
+  if (displaySearchItems.value.length) {
+    runSearchItem(displaySearchItems.value[0])
+  }
+}
+
+function runSearchItem(item) {
+  searchVisible.value = false
+  searchKeyword.value = ''
+  item.action?.()
 }
 
 function goToTab(path) {
@@ -545,24 +727,24 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 .admin-header {
-  min-height: 68px;
+  height: var(--admin-header-height, 54px);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  padding: 10px 14px;
-  margin-bottom: 8px;
-  background: var(--el-bg-color-overlay);
-  border: 1px solid var(--el-border-color-light);
-  border-radius: var(--layout-radius, 18px);
-  box-shadow: var(--shadow-soft);
+  gap: 12px;
+  padding: 0 16px;
+  background: var(--color-bg-header);
+  border-bottom: 1px solid var(--shell-border);
+  backdrop-filter: blur(12px);
+  flex-shrink: 0;
+  z-index: 90;
 }
 
 .header-left,
 .header-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .header-left {
@@ -587,18 +769,25 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 16px;
-  border-bottom: 2px solid transparent;
-  color: var(--el-text-color-regular);
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--color-text-secondary);
+  font-size: 13.5px;
   cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: var(--el-fill-color-light);
+    color: var(--color-text);
+  }
 }
 
 .top-nav__item.active {
-  color: var(--el-color-primary);
-  border-bottom-color: var(--el-color-primary);
-  background: var(--el-color-primary-light-9);
+  color: var(--color-primary);
+  background: var(--color-primary-bg);
+  font-weight: 600;
 }
 
 .top-nav__arrow {
@@ -610,14 +799,14 @@ onBeforeUnmount(() => {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   overflow: hidden;
 }
 
 .tab-list {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   min-width: 0;
   flex: 1;
   overflow-x: auto;
@@ -633,169 +822,253 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 38px;
-  padding: 0 12px 0 14px;
-  border: 1px solid var(--el-border-color-light);
-  border-radius: 12px;
-  background: var(--el-fill-color-blank);
-  color: var(--el-text-color-regular);
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
   cursor: pointer;
+  transition: all 0.14s ease;
+
+  &:hover {
+    background: var(--el-fill-color-light);
+    color: var(--color-text);
+  }
 }
 
 .tab-chip.active {
-  color: var(--el-color-primary);
-  background: var(--el-color-primary-light-9);
+  color: var(--color-primary);
+  background: var(--color-primary-bg);
   border-color: var(--el-color-primary-light-7);
+  font-weight: 600;
+}
+
+.tab-chip__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  flex-shrink: 0;
 }
 
 .tab-chip__text {
-  max-width: 128px;
+  max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .tab-chip__close {
   width: 16px;
   height: 16px;
   border: none;
+  border-radius: 4px;
   background: transparent;
   color: inherit;
+  opacity: 0.65;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+
+  &:hover {
+    opacity: 1;
+    background: rgba(148, 163, 184, 0.22);
+  }
+}
+
+.search-trigger {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-bg-soft);
+  color: var(--color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    border-color: var(--color-primary-light);
+    color: var(--color-text);
+  }
+}
+
+.search-trigger__kbd {
+  font-family: inherit;
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
 }
 
 .tool-btn {
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--el-border-color-light);
-  border-radius: 12px;
-  background: var(--el-fill-color-blank);
-  color: var(--el-text-color-regular);
+  width: 34px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: var(--el-fill-color-light);
+    color: var(--color-text);
+    border-color: var(--color-border-light);
+  }
 }
 
 .nav-btn {
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
-}
-
-.theme-switch {
-  --el-switch-on-color: var(--el-color-primary);
-  --el-switch-off-color: var(--el-border-color);
 }
 
 .notif-badge {
   :deep(.el-badge__content) {
-    top: 5px;
-    right: 5px;
-    min-width: 18px;
-    height: 18px;
-    line-height: 18px;
-    font-size: 11px;
+    top: 4px;
+    right: 4px;
+    min-width: 16px;
+    height: 16px;
+    line-height: 16px;
+    font-size: 10px;
+    padding: 0 4px;
   }
 }
 
 .user-card {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 180px;
-  padding: 7px 12px 7px 8px;
-  border: 1px solid var(--el-border-color-light);
-  border-radius: 14px;
-  background: var(--el-fill-color-blank);
+  gap: 8px;
+  padding: 4px 10px 4px 6px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 10px;
+  background: var(--color-bg-soft);
   cursor: pointer;
+  transition: border-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--color-primary-light);
+  }
 }
 
 .user-avatar {
-  background: var(--el-color-primary) !important;
+  background: var(--gradient-primary) !important;
 }
 
 .user-copy {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  flex: 1;
 }
 
 .user-name {
-  font-size: 15px;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.2;
-  color: var(--el-text-color-primary);
+  color: var(--color-text);
 }
 
 .user-role {
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.2;
-  color: var(--el-text-color-secondary);
-  margin-top: 2px;
+  color: var(--color-text-muted);
+  margin-top: 1px;
 }
 
 .user-arrow {
-  color: var(--el-text-color-secondary);
+  color: var(--color-text-muted);
 }
 
 .search-results {
-  margin-top: 14px;
+  margin-top: 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   max-height: 360px;
   overflow: auto;
+}
+
+.search-group-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  padding: 4px 6px 6px;
 }
 
 .search-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 14px;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
   cursor: pointer;
-  color: var(--el-text-color-regular);
+  color: var(--color-text);
   border: 1px solid transparent;
-}
+  transition: all 0.12s ease;
 
-.search-item:hover {
-  background: var(--el-color-primary-light-9);
-  border-color: var(--el-color-primary-light-7);
-  color: var(--el-color-primary);
+  &:hover {
+    background: var(--color-primary-bg);
+    border-color: var(--el-color-primary-light-7);
+    color: var(--color-primary);
+  }
 }
 
 .search-item-icon {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
-  background: var(--el-fill-color-light);
+  border-radius: 8px;
+  background: var(--color-bg-soft);
+  flex-shrink: 0;
 }
 
 .search-item-copy {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
+
+  span {
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  small {
+    font-size: 12px;
+    color: var(--color-text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
-.search-item-copy span {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.search-item-copy small {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
+.search-item-tag {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--color-bg-soft);
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
 }
 
 .message-panel {
-  padding: 4px 2px 0;
+  padding: 2px;
 }
 
 .message-panel__head,
@@ -806,81 +1079,79 @@ onBeforeUnmount(() => {
 }
 
 .message-panel__head {
-  padding: 4px 8px 12px;
-  border-bottom: 1px solid var(--el-border-color-lighter);
-  margin-bottom: 8px;
-}
+  padding: 2px 6px 10px;
+  border-bottom: 1px solid var(--color-border-light);
+  margin-bottom: 6px;
 
-.message-panel__head strong {
-  display: block;
-  font-size: 15px;
-  color: var(--el-text-color-primary);
-}
+  strong {
+    display: block;
+    font-size: 14px;
+    color: var(--color-text);
+  }
 
-.message-panel__head span {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
+  span {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--color-text-muted);
+  }
 }
 
 .message-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 360px;
+  gap: 6px;
+  max-height: 320px;
   overflow: auto;
-  padding: 4px 4px 0;
 }
 
 .message-item {
   width: 100%;
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 12px;
+  padding: 10px;
   border: 1px solid transparent;
-  border-radius: 14px;
-  background: var(--el-fill-color-blank);
+  border-radius: 10px;
+  background: transparent;
   cursor: pointer;
   text-align: left;
-}
+  transition: background-color 0.14s ease;
 
-.message-item:hover,
-.message-item.unread {
-  background: var(--el-color-primary-light-9);
-  border-color: var(--el-color-primary-light-8);
+  &:hover,
+  &.unread {
+    background: var(--color-primary-bg);
+    border-color: var(--el-color-primary-light-8);
+  }
 }
 
 .message-copy {
   flex: 1;
   min-width: 0;
-}
 
-.message-copy strong {
-  display: block;
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--el-text-color-primary);
-  margin-bottom: 4px;
-}
+  strong {
+    display: block;
+    font-size: 13px;
+    color: var(--color-text);
+    margin-bottom: 3px;
+  }
 
-.message-copy p {
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--el-text-color-regular);
-  margin-bottom: 4px;
-}
+  p {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+    margin-bottom: 3px;
+  }
 
-.message-copy small {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
+  small {
+    font-size: 11px;
+    color: var(--color-text-muted);
+  }
 }
 
 .message-panel__foot {
-  padding: 10px 8px 4px;
-  border-top: 1px solid var(--el-border-color-lighter);
-  margin-top: 8px;
+  padding: 8px 4px 2px;
+  border-top: 1px solid var(--color-border-light);
+  margin-top: 6px;
   justify-content: center;
 }
 
@@ -893,70 +1164,60 @@ onBeforeUnmount(() => {
 .setting-section {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .section-title {
-  position: relative;
-  text-align: center;
-  font-size: 16px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--el-text-color-primary);
-}
-
-.section-title::before,
-.section-title::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  width: 30%;
-  height: 1px;
-  background: var(--el-border-color-light);
-}
-
-.section-title::before {
-  left: 0;
-}
-
-.section-title::after {
-  right: 0;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border-light);
 }
 
 .layout-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 
 .layout-card {
-  height: 102px;
-  border: 1px solid var(--el-border-color-light);
-  border-radius: 8px;
-  background: var(--el-fill-color-blank);
+  height: 88px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg-soft);
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 8px;
-}
+  transition: all 0.15s ease;
 
-.layout-card.active {
-  border-color: var(--el-color-primary);
-  background: var(--el-color-primary-light-9);
-}
+  &:hover {
+    border-color: var(--color-primary-light);
+  }
 
-.layout-card strong {
-  font-size: 14px;
-  color: var(--el-color-primary);
-  font-weight: 500;
+  &.active {
+    border-color: var(--color-primary);
+    background: var(--color-primary-bg);
+  }
+
+  strong {
+    font-size: 12.5px;
+    color: var(--color-text);
+    font-weight: 600;
+  }
 }
 
 .layout-preview {
-  width: 84px;
-  height: 44px;
-  border-radius: 4px;
-  background: linear-gradient(180deg, #eef3fb 14%, #dde7f6 14%, #dde7f6 28%, #f6f8fc 28%);
+  width: 72px;
+  height: 38px;
+  border-radius: 5px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
   position: relative;
   overflow: hidden;
 }
@@ -965,74 +1226,68 @@ onBeforeUnmount(() => {
 .layout-preview::after {
   content: '';
   position: absolute;
-  background: #d4dceb;
+  background: var(--color-primary-light);
+  opacity: 0.45;
 }
 
 .preview-default::before {
-  left: 8px;
-  top: 6px;
+  left: 0;
+  top: 0;
   width: 18px;
-  height: 32px;
+  height: 100%;
 }
 
 .preview-classic::before {
   left: 0;
   top: 0;
   width: 100%;
-  height: 12px;
+  height: 11px;
 }
 
 .preview-compact::before {
-  left: 10px;
-  top: 8px;
-  width: 64px;
-  height: 24px;
+  left: 0;
+  top: 0;
+  width: 12px;
+  height: 100%;
 }
 
 .preview-split::before {
-  left: 8px;
-  top: 6px;
-  width: 18px;
-  height: 32px;
+  left: 0;
+  top: 0;
+  width: 10px;
+  height: 100%;
 }
 
 .preview-split::after {
-  right: 8px;
-  top: 6px;
-  width: 18px;
-  height: 32px;
+  left: 12px;
+  top: 0;
+  width: 14px;
+  height: 100%;
+  opacity: 0.25;
 }
 
 .setting-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  font-size: 14px;
-  color: var(--el-text-color-regular);
-}
-
-.transition-row {
-  align-items: flex-start;
-}
-
-.width-row {
-  align-items: center;
+  gap: 12px;
+  font-size: 13.5px;
+  color: var(--color-text);
 }
 
 .width-control {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .unit {
-  color: var(--el-text-color-secondary);
-  font-size: 13px;
+  color: var(--color-text-muted);
+  font-size: 12px;
 }
 
 .settings-footer {
-  padding-top: 4px;
+  padding-top: 6px;
 }
 
 .reset-btn {
@@ -1040,35 +1295,82 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 992px) {
-  .admin-header {
-    padding: 10px 12px;
-  }
-
-  .user-card {
-    min-width: auto;
-  }
-
+  .search-trigger__label,
+  .search-trigger__kbd,
   .user-role {
     display: none;
+  }
+
+  .search-trigger {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
   }
 }
 
 @media (max-width: 768px) {
   .admin-header {
-    flex-direction: column;
-    align-items: stretch;
+    padding: 0 10px;
   }
 
-  .header-right {
-    justify-content: flex-end;
+  .hide-sm,
+  .user-copy,
+  .user-arrow {
+    display: none;
+  }
+
+  .user-card {
+    padding: 2px;
+    border-radius: 999px;
   }
 
   .tab-chip__text {
-    max-width: 96px;
+    max-width: 84px;
+  }
+}
+</style>
+
+<style lang="scss">
+.tab-context-menu {
+  position: fixed;
+  z-index: 9999;
+  background: var(--color-bg-card);
+  border: 1px solid var(--shell-border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-dropdown);
+  padding: 5px;
+  min-width: 132px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tab-context-menu .ctx-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 7px 12px;
+  font-size: 13px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--color-text);
+  transition: background-color 0.12s ease, color 0.12s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--color-primary-bg);
+    color: var(--color-primary);
   }
 
-  .user-name {
-    display: none;
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
+}
+
+.ctx-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
 }
 </style>

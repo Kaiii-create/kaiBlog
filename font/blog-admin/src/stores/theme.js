@@ -4,34 +4,16 @@ import { ref, computed } from 'vue'
 const DEFAULT_SETTINGS = {
   layoutMode: 'default',
   pageTransition: 'fade',
-  sidebarWidth: 260,
+  sidebarWidth: 232,
   showSidebarHeader: true,
-  sidebarBg: '',
-  sidebarText: '',
-  sidebarActiveBg: '',
-  sidebarActiveText: '',
-  sidebarHeaderBg: '',
-}
-
-const LIGHT_DEFAULTS = {
-  sidebarBg: '#ffffff',
-  sidebarText: '#64748b',
-  sidebarActiveBg: '#eaf2ff',
-  sidebarActiveText: '#2f6bff',
-  sidebarHeaderBg: '#ffffff',
-}
-
-const DARK_DEFAULTS = {
-  sidebarBg: '#0f172a',
-  sidebarText: '#9fb0cb',
-  sidebarActiveBg: 'rgba(96, 165, 250, 0.16)',
-  sidebarActiveText: '#eff6ff',
-  sidebarHeaderBg: '#0f172a',
+  density: 'comfortable', // comfortable | compact
+  sidebarTheme: 'light',  // light | dark
 }
 
 export const useThemeStore = defineStore('theme', () => {
   const isDark = ref(false)
   const sidebarCollapsed = ref(false)
+  const mobileDrawerOpen = ref(false)
   const layoutSettings = ref({ ...DEFAULT_SETTINGS })
 
   const themeMode = computed({
@@ -40,7 +22,6 @@ export const useThemeStore = defineStore('theme', () => {
       isDark.value = value
       document.documentElement.classList.toggle('dark', value)
       localStorage.setItem('admin_theme', value ? 'dark' : 'light')
-      normalizePaletteForTheme()
       applyLayoutSettings()
       syncSidebarWidth()
     },
@@ -50,23 +31,35 @@ export const useThemeStore = defineStore('theme', () => {
   const pageTransition = computed(() => layoutSettings.value.pageTransition)
   const sidebarWidth = computed(() => layoutSettings.value.sidebarWidth)
   const showSidebarHeader = computed(() => layoutSettings.value.showSidebarHeader)
+  const density = computed(() => layoutSettings.value.density)
+  const sidebarTheme = computed(() => layoutSettings.value.sidebarTheme)
 
   function init() {
     const savedTheme = localStorage.getItem('admin_theme')
-    const savedSettings = JSON.parse(localStorage.getItem('admin_layout_settings') || '{}')
+    let savedSettings = {}
+    try {
+      savedSettings = JSON.parse(localStorage.getItem('admin_layout_settings') || '{}') || {}
+    } catch {
+      savedSettings = {}
+    }
 
     if (savedTheme === 'dark') {
       isDark.value = true
       document.documentElement.classList.add('dark')
     }
 
-    const normalizedSettings = normalizeSettings(savedSettings)
+    const parsedWidth = Number(savedSettings.sidebarWidth)
+    const safeWidth = Number.isFinite(parsedWidth) && parsedWidth >= 200 && parsedWidth <= 280
+      ? parsedWidth
+      : DEFAULT_SETTINGS.sidebarWidth
 
     layoutSettings.value = {
       ...DEFAULT_SETTINGS,
-      ...normalizedSettings,
-      sidebarWidth: Number(normalizedSettings.sidebarWidth || DEFAULT_SETTINGS.sidebarWidth),
-      showSidebarHeader: normalizedSettings.showSidebarHeader !== false,
+      ...savedSettings,
+      sidebarWidth: safeWidth,
+      showSidebarHeader: savedSettings.showSidebarHeader !== false,
+      density: savedSettings.density === 'compact' ? 'compact' : 'comfortable',
+      sidebarTheme: savedSettings.sidebarTheme === 'dark' ? 'dark' : 'light',
     }
 
     applyLayoutSettings()
@@ -76,16 +69,12 @@ export const useThemeStore = defineStore('theme', () => {
   function applyLayoutSettings() {
     const root = document.documentElement
     const settings = layoutSettings.value
-    const palette = isDark.value ? DARK_DEFAULTS : LIGHT_DEFAULTS
 
     root.dataset.layoutMode = settings.layoutMode
+    root.dataset.density = settings.density
+    root.dataset.sidebarTheme = settings.sidebarTheme
     root.style.setProperty('--admin-sidebar-width', `${settings.sidebarWidth}px`)
     root.style.setProperty('--admin-sidebar-header-display', settings.showSidebarHeader ? 'flex' : 'none')
-    root.style.setProperty('--sidebar-panel-bg', resolveSidebarColor(settings.sidebarBg, palette.sidebarBg))
-    root.style.setProperty('--sidebar-menu-text-custom', resolveSidebarColor(settings.sidebarText, palette.sidebarText))
-    root.style.setProperty('--sidebar-active-bg-custom', resolveSidebarColor(settings.sidebarActiveBg, palette.sidebarActiveBg))
-    root.style.setProperty('--sidebar-active-text-custom', resolveSidebarColor(settings.sidebarActiveText, palette.sidebarActiveText))
-    root.style.setProperty('--sidebar-header-bg-custom', resolveSidebarColor(settings.sidebarHeaderBg, palette.sidebarHeaderBg))
 
     localStorage.setItem('admin_layout_settings', JSON.stringify(settings))
   }
@@ -97,8 +86,8 @@ export const useThemeStore = defineStore('theme', () => {
       return
     }
     const width = sidebarCollapsed.value
-      ? getComputedStyle(root).getPropertyValue('--admin-sidebar-collapsed').trim()
-      : getComputedStyle(root).getPropertyValue('--admin-sidebar-width').trim()
+      ? (getComputedStyle(root).getPropertyValue('--admin-sidebar-collapsed').trim() || '68px')
+      : `${layoutSettings.value.sidebarWidth}px`
     root.style.setProperty('--sidebar-actual-width', width)
   }
 
@@ -107,8 +96,16 @@ export const useThemeStore = defineStore('theme', () => {
   }
 
   function toggleSidebar() {
+    if (window.innerWidth <= 768) {
+      mobileDrawerOpen.value = !mobileDrawerOpen.value
+      return
+    }
     sidebarCollapsed.value = !sidebarCollapsed.value
     syncSidebarWidth()
+  }
+
+  function closeMobileDrawer() {
+    mobileDrawerOpen.value = false
   }
 
   function updateLayoutSettings(next = {}) {
@@ -132,42 +129,22 @@ export const useThemeStore = defineStore('theme', () => {
     syncSidebarWidth()
   }
 
-  function normalizeSettings(settings = {}) {
-    const normalized = { ...settings }
-    Object.entries(LIGHT_DEFAULTS).forEach(([key, value]) => {
-      if (normalized[key] === value) normalized[key] = ''
-    })
-
-    return normalized
-  }
-
-  function normalizePaletteForTheme() {
-    const stalePalette = isDark.value ? LIGHT_DEFAULTS : DARK_DEFAULTS
-    const nextSettings = { ...layoutSettings.value }
-
-    Object.entries(stalePalette).forEach(([key, value]) => {
-      if (nextSettings[key] === value) nextSettings[key] = ''
-    })
-
-    layoutSettings.value = nextSettings
-  }
-
-  function resolveSidebarColor(value, fallback) {
-    return value || fallback
-  }
-
   return {
     isDark,
     themeMode,
     sidebarCollapsed,
+    mobileDrawerOpen,
     layoutSettings,
     layoutMode,
     pageTransition,
     sidebarWidth,
     showSidebarHeader,
+    density,
+    sidebarTheme,
     init,
     toggleTheme,
     toggleSidebar,
+    closeMobileDrawer,
     updateLayoutSettings,
     resetLayoutSettings,
   }

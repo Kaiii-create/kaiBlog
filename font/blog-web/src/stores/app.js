@@ -18,7 +18,7 @@ export const useAppStore = defineStore('app', () => {
     light: 300,
   }
 
-  const savedTheme = localStorage.getItem('blog_theme') || 'dark'
+  const savedTheme = localStorage.getItem('blog_theme_v2') || 'light'
   const cachedSiteConfig = localStorage.getItem('blog_site_config')
   const darkMode = ref(savedTheme === 'dark')
   const pageLoading = ref(false)
@@ -50,6 +50,7 @@ export const useAppStore = defineStore('app', () => {
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme)
     document.documentElement.classList.toggle('dark', theme === 'dark')
+    localStorage.setItem('blog_theme_v2', theme)
     localStorage.setItem('blog_theme', theme)
   }
 

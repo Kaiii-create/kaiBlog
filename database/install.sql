@@ -1,7 +1,16 @@
--- KaiBlog clean installation schema;
+-- KaiBlog clean installation schema (structure + system seeds, no business data)
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
--- ad_slots;
+
+mysqldump.exe : mysqldump: Error: 'Access denied; you need (at least one of) the PROCESS privilege(s) for this operatio
+n' when trying to dump tablespaces
+At line:18 char:5
++     & mysqldump --defaults-extra-file="$myCnf" --default-character-se ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (mysqldump: Erro...ump tablespaces:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
 CREATE TABLE IF NOT EXISTS `ad_slots` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `code` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '广告位唯一编码',
@@ -20,7 +29,7 @@ CREATE TABLE IF NOT EXISTS `ad_slots` (
   UNIQUE KEY `uniq_ad_slot_code` (`code`),
   KEY `idx_ad_slot_page` (`page_key`,`position_key`,`status`,`sort`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='广告位表';
--- admin_roles;
+
 CREATE TABLE IF NOT EXISTS `admin_roles` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `admin_id` bigint(20) unsigned NOT NULL COMMENT '管理员ID',
@@ -30,7 +39,7 @@ CREATE TABLE IF NOT EXISTS `admin_roles` (
   UNIQUE KEY `uk_admin_role` (`admin_id`,`role_id`),
   KEY `idx_role_id` (`role_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='管理员角色关联表';
--- admins;
+
 CREATE TABLE IF NOT EXISTS `admins` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `username` varchar(50) NOT NULL COMMENT '管理员账号',
@@ -48,7 +57,7 @@ CREATE TABLE IF NOT EXISTS `admins` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `username` (`username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后台管理员表';
--- ads;
+
 CREATE TABLE IF NOT EXISTS `ads` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `slot_id` bigint(20) unsigned NOT NULL COMMENT '所属广告位',
@@ -78,7 +87,7 @@ CREATE TABLE IF NOT EXISTS `ads` (
   KEY `idx_ads_time` (`start_time`,`end_time`),
   CONSTRAINT `fk_ads_slot_id` FOREIGN KEY (`slot_id`) REFERENCES `ad_slots` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='广告内容表';
--- ai_channels;
+
 CREATE TABLE IF NOT EXISTS `ai_channels` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL COMMENT '渠道名称',
@@ -99,7 +108,7 @@ CREATE TABLE IF NOT EXISTS `ai_channels` (
   KEY `idx_type` (`type`),
   KEY `idx_status_sort` (`status`,`sort`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI渠道配置表';
--- ai_keywords;
+
 CREATE TABLE IF NOT EXISTS `ai_keywords` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `keyword` varchar(200) NOT NULL COMMENT '关键词',
@@ -121,7 +130,7 @@ CREATE TABLE IF NOT EXISTS `ai_keywords` (
   KEY `idx_status` (`status`),
   KEY `idx_category` (`category_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI关键词库表';
--- ai_logs;
+
 CREATE TABLE IF NOT EXISTS `ai_logs` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `task_id` bigint(20) unsigned DEFAULT NULL COMMENT '关联任务ID',
@@ -139,7 +148,7 @@ CREATE TABLE IF NOT EXISTS `ai_logs` (
   KEY `idx_action` (`action`),
   KEY `idx_created` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI执行日志表';
--- ai_schedule_slots;
+
 CREATE TABLE IF NOT EXISTS `ai_schedule_slots` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `schedule_id` bigint(20) unsigned NOT NULL COMMENT '调度计划ID',
@@ -158,7 +167,7 @@ CREATE TABLE IF NOT EXISTS `ai_schedule_slots` (
   KEY `idx_generate_at` (`generate_at`),
   KEY `idx_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI 调度每日发布时间槽';
--- ai_schedules;
+
 CREATE TABLE IF NOT EXISTS `ai_schedules` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL COMMENT '规则名称',
@@ -188,7 +197,7 @@ CREATE TABLE IF NOT EXISTS `ai_schedules` (
   `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI定时调度规则表';
--- ai_tasks;
+
 CREATE TABLE IF NOT EXISTS `ai_tasks` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `keyword_id` bigint(20) unsigned DEFAULT NULL COMMENT '关联关键词ID',
@@ -231,7 +240,7 @@ CREATE TABLE IF NOT EXISTS `ai_tasks` (
   KEY `idx_generate_at` (`generate_at`),
   KEY `idx_publish_scheduled_at` (`publish_scheduled_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI生成任务表';
--- ai_templates;
+
 CREATE TABLE IF NOT EXISTS `ai_templates` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL COMMENT '模板名称',
@@ -244,7 +253,7 @@ CREATE TABLE IF NOT EXISTS `ai_templates` (
   `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI提示词模板表';
--- ai_topic_pools;
+
 CREATE TABLE IF NOT EXISTS `ai_topic_pools` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `keyword` varchar(200) NOT NULL,
@@ -260,7 +269,7 @@ CREATE TABLE IF NOT EXISTS `ai_topic_pools` (
   PRIMARY KEY (`id`),
   KEY `idx_status_weight` (`status`,`weight`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
--- article_tags;
+
 CREATE TABLE IF NOT EXISTS `article_tags` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `article_id` bigint(20) unsigned NOT NULL COMMENT '文章ID',
@@ -270,20 +279,20 @@ CREATE TABLE IF NOT EXISTS `article_tags` (
   UNIQUE KEY `uk_article_tag` (`article_id`,`tag_id`),
   KEY `idx_tag_id` (`tag_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文章标签关系表';
--- article_unlock_logs;
+
 CREATE TABLE IF NOT EXISTS `article_unlock_logs` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` bigint(20) unsigned NOT NULL,
-  `article_id` bigint(20) unsigned NOT NULL,
-  `points_cost` int(10) unsigned NOT NULL DEFAULT '0',
-  `status` tinyint(1) NOT NULL DEFAULT '1',
+  `user_id` bigint(20) unsigned NOT NULL COMMENT '??ID',
+  `article_id` bigint(20) unsigned NOT NULL COMMENT '??ID',
+  `points_cost` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '??????',
+  `status` tinyint(1) NOT NULL DEFAULT '1' COMMENT '???1???',
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_user_article` (`user_id`,`article_id`),
   KEY `idx_article_id` (`article_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
--- articles;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='???????';
+
 CREATE TABLE IF NOT EXISTS `articles` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `category_id` bigint(20) unsigned DEFAULT NULL COMMENT '栏目ID',
@@ -291,18 +300,18 @@ CREATE TABLE IF NOT EXISTS `articles` (
   `title` varchar(200) NOT NULL COMMENT '文章标题',
   `slug` varchar(200) DEFAULT NULL COMMENT '文章别名',
   `summary` varchar(500) DEFAULT NULL COMMENT '摘要',
-  `excerpt_auto_generated` tinyint(1) NOT NULL DEFAULT '1',
+  `excerpt_auto_generated` tinyint(1) NOT NULL DEFAULT '1' COMMENT '????????',
   `cover` varchar(255) DEFAULT NULL COMMENT '封面',
   `content` longtext NOT NULL COMMENT '文章内容HTML',
-  `access_type` varchar(20) NOT NULL DEFAULT 'public',
-  `points_cost` int(10) unsigned NOT NULL DEFAULT '0',
-  `preview_mode` varchar(20) NOT NULL DEFAULT 'summary',
-  `preview_content` text,
+  `access_type` varchar(20) NOT NULL DEFAULT 'public' COMMENT '?????public/login/points',
+  `points_cost` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '????????',
+  `preview_mode` varchar(20) NOT NULL DEFAULT 'summary' COMMENT '?????summary/auto/custom',
+  `preview_content` text COMMENT '???????',
   `markdown` longtext COMMENT 'Markdown 原文',
   `status` tinyint(4) NOT NULL DEFAULT '1' COMMENT '状态：0草稿 1发布 2隐藏',
   `is_top` tinyint(4) NOT NULL DEFAULT '0' COMMENT '是否置顶',
   `is_recommend` tinyint(4) NOT NULL DEFAULT '0' COMMENT '是否推荐',
-  `comment_enabled` tinyint(1) NOT NULL DEFAULT '1',
+  `comment_enabled` tinyint(1) NOT NULL DEFAULT '1' COMMENT '??????',
   `view_count` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '浏览量',
   `like_count` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '点赞数',
   `comment_count` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '评论数',
@@ -311,7 +320,7 @@ CREATE TABLE IF NOT EXISTS `articles` (
   `seo_title` varchar(255) DEFAULT NULL,
   `seo_keywords` varchar(255) DEFAULT NULL,
   `seo_description` varchar(500) DEFAULT NULL,
-  `seo_auto_generated` tinyint(1) NOT NULL DEFAULT '1',
+  `seo_auto_generated` tinyint(1) NOT NULL DEFAULT '1' COMMENT '??????SEO??',
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `deleted_at` datetime DEFAULT NULL,
@@ -323,7 +332,7 @@ CREATE TABLE IF NOT EXISTS `articles` (
   KEY `idx_access_type` (`access_type`),
   KEY `idx_comment_enabled` (`comment_enabled`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文章表';
--- browse_histories;
+
 CREATE TABLE IF NOT EXISTS `browse_histories` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `user_id` bigint(20) unsigned DEFAULT NULL COMMENT '用户ID，未登录为空',
@@ -337,7 +346,7 @@ CREATE TABLE IF NOT EXISTS `browse_histories` (
   KEY `idx_target` (`target_type`,`target_id`),
   KEY `idx_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='浏览记录表';
--- captcha_codes;
+
 CREATE TABLE IF NOT EXISTS `captcha_codes` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `captcha_key` varchar(64) NOT NULL COMMENT '验证码key',
@@ -348,13 +357,13 @@ CREATE TABLE IF NOT EXISTS `captcha_codes` (
   KEY `idx_key` (`captcha_key`),
   KEY `idx_expired` (`expired_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='验证码存储表';
--- categories;
+
 CREATE TABLE IF NOT EXISTS `categories` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `parent_id` bigint(20) unsigned NOT NULL DEFAULT '0' COMMENT '父级栏目ID',
-  `content_type` varchar(20) NOT NULL DEFAULT 'article',
+  `content_type` varchar(20) NOT NULL DEFAULT 'article' COMMENT '?????article/tutorial/page',
   `name` varchar(100) NOT NULL COMMENT '栏目名称',
-  `nav_title` varchar(100) DEFAULT NULL,
+  `nav_title` varchar(100) DEFAULT NULL COMMENT '?????????? name',
   `link_url` varchar(255) DEFAULT '',
   `link_target` varchar(20) DEFAULT '_self',
   `slug` varchar(100) NOT NULL COMMENT '栏目别名',
@@ -362,8 +371,8 @@ CREATE TABLE IF NOT EXISTS `categories` (
   `cover` varchar(255) DEFAULT NULL COMMENT '栏目封面',
   `sort` int(11) NOT NULL DEFAULT '0' COMMENT '排序',
   `status` tinyint(4) NOT NULL DEFAULT '1' COMMENT '状态：1显示 0隐藏',
-  `show_in_nav` tinyint(1) NOT NULL DEFAULT '0',
-  `nav_sort` int(11) NOT NULL DEFAULT '0',
+  `show_in_nav` tinyint(1) NOT NULL DEFAULT '0' COMMENT '?????????',
+  `nav_sort` int(11) NOT NULL DEFAULT '0' COMMENT '????',
   `seo_title` varchar(255) DEFAULT NULL,
   `seo_keywords` varchar(255) DEFAULT NULL,
   `seo_description` varchar(500) DEFAULT NULL,
@@ -378,7 +387,7 @@ CREATE TABLE IF NOT EXISTS `categories` (
   KEY `idx_show_in_nav` (`show_in_nav`),
   KEY `idx_nav_sort` (`nav_sort`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文章栏目表';
--- comments;
+
 CREATE TABLE IF NOT EXISTS `comments` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `user_id` bigint(20) unsigned DEFAULT NULL COMMENT '用户ID',
@@ -397,7 +406,7 @@ CREATE TABLE IF NOT EXISTS `comments` (
   KEY `idx_user_id` (`user_id`),
   KEY `idx_parent_id` (`parent_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='评论表';
--- crawler_daily_stats;
+
 CREATE TABLE IF NOT EXISTS `crawler_daily_stats` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `stat_date` date NOT NULL COMMENT '统计日期',
@@ -409,7 +418,7 @@ CREATE TABLE IF NOT EXISTS `crawler_daily_stats` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_date_bot` (`stat_date`,`bot_type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='爬虫每日统计表';
--- crawler_logs;
+
 CREATE TABLE IF NOT EXISTS `crawler_logs` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `bot_type` varchar(50) NOT NULL COMMENT '爬虫类型: google, baidu, bing, yandex, sogou, bytespider, unknown',
@@ -430,7 +439,7 @@ CREATE TABLE IF NOT EXISTS `crawler_logs` (
   KEY `idx_request_url` (`request_url`(191)),
   KEY `idx_ip` (`ip_address`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='爬虫访问记录表';
--- favorites;
+
 CREATE TABLE IF NOT EXISTS `favorites` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `user_id` bigint(20) unsigned NOT NULL COMMENT '用户ID',
@@ -441,7 +450,7 @@ CREATE TABLE IF NOT EXISTS `favorites` (
   UNIQUE KEY `uk_user_target` (`user_id`,`target_type`,`target_id`),
   KEY `idx_target` (`target_type`,`target_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='收藏表';
--- friend_links;
+
 CREATE TABLE IF NOT EXISTS `friend_links` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `title` varchar(120) NOT NULL COMMENT '显示名称',
@@ -456,7 +465,7 @@ CREATE TABLE IF NOT EXISTS `friend_links` (
   PRIMARY KEY (`id`),
   KEY `idx_status_sort` (`status`,`sort`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='友情链接表';
--- likes;
+
 CREATE TABLE IF NOT EXISTS `likes` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `user_id` bigint(20) unsigned NOT NULL COMMENT '用户ID',
@@ -467,7 +476,7 @@ CREATE TABLE IF NOT EXISTS `likes` (
   UNIQUE KEY `uk_user_target` (`user_id`,`target_type`,`target_id`),
   KEY `idx_target` (`target_type`,`target_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='点赞表';
--- messages;
+
 CREATE TABLE IF NOT EXISTS `messages` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `receiver_type` varchar(10) NOT NULL COMMENT '接收者类型：admin/user',
@@ -487,7 +496,7 @@ CREATE TABLE IF NOT EXISTS `messages` (
   KEY `idx_type` (`type`),
   KEY `idx_created` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='消息通知表';
--- permissions;
+
 CREATE TABLE IF NOT EXISTS `permissions` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `parent_id` bigint(20) unsigned NOT NULL DEFAULT '0' COMMENT '父级ID',
@@ -507,24 +516,24 @@ CREATE TABLE IF NOT EXISTS `permissions` (
   KEY `idx_parent_id` (`parent_id`),
   KEY `idx_type` (`type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='权限表';
--- points_logs;
+
 CREATE TABLE IF NOT EXISTS `points_logs` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` bigint(20) unsigned NOT NULL,
-  `change_type` varchar(30) NOT NULL,
-  `change_amount` int(11) NOT NULL,
-  `balance_after` int(10) unsigned NOT NULL DEFAULT '0',
-  `related_type` varchar(30) DEFAULT NULL,
-  `related_id` bigint(20) unsigned DEFAULT NULL,
-  `remark` varchar(255) DEFAULT NULL,
+  `user_id` bigint(20) unsigned NOT NULL COMMENT '??ID',
+  `change_type` varchar(30) NOT NULL COMMENT '?????signin/unlock/admin_adjust/comment/reward',
+  `change_amount` int(11) NOT NULL COMMENT '?????????',
+  `balance_after` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '?????',
+  `related_type` varchar(30) DEFAULT NULL COMMENT '???????article/article_unlock/signin?',
+  `related_id` bigint(20) unsigned DEFAULT NULL COMMENT '????ID',
+  `remark` varchar(255) DEFAULT NULL COMMENT '??',
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_user_id` (`user_id`),
   KEY `idx_change_type` (`change_type`),
   KEY `idx_related` (`related_type`,`related_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
--- redirects;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='?????';
+
 CREATE TABLE IF NOT EXISTS `redirects` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `from_path` varchar(500) NOT NULL,
@@ -537,7 +546,7 @@ CREATE TABLE IF NOT EXISTS `redirects` (
   PRIMARY KEY (`id`),
   KEY `idx_from` (`from_path`(191))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
--- role_permissions;
+
 CREATE TABLE IF NOT EXISTS `role_permissions` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `role_id` bigint(20) unsigned NOT NULL COMMENT '角色ID',
@@ -547,7 +556,7 @@ CREATE TABLE IF NOT EXISTS `role_permissions` (
   UNIQUE KEY `uk_role_permission` (`role_id`,`permission_id`),
   KEY `idx_permission_id` (`permission_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='角色权限关联表';
--- roles;
+
 CREATE TABLE IF NOT EXISTS `roles` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(50) NOT NULL COMMENT '角色名称',
@@ -559,7 +568,7 @@ CREATE TABLE IF NOT EXISTS `roles` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `name` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='角色表';
--- system_config_groups;
+
 CREATE TABLE IF NOT EXISTS `system_config_groups` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(50) NOT NULL COMMENT '分组标识(英文)',
@@ -572,7 +581,7 @@ CREATE TABLE IF NOT EXISTS `system_config_groups` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_name` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统配置分组表';
--- system_configs;
+
 CREATE TABLE IF NOT EXISTS `system_configs` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `config_key` varchar(100) NOT NULL COMMENT '配置键',
@@ -587,23 +596,23 @@ CREATE TABLE IF NOT EXISTS `system_configs` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `config_key` (`config_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统配置表';
--- system_logs;
+
 CREATE TABLE IF NOT EXISTS `system_logs` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `admin_id` bigint(20) unsigned NOT NULL DEFAULT '0',
-  `admin_name` varchar(100) NOT NULL DEFAULT '',
-  `module_name` varchar(100) NOT NULL DEFAULT '',
-  `action_name` varchar(100) NOT NULL DEFAULT '',
-  `operation_name` varchar(200) NOT NULL DEFAULT '',
-  `controller_name` varchar(100) NOT NULL DEFAULT '',
-  `method_name` varchar(100) NOT NULL DEFAULT '',
-  `http_method` varchar(10) NOT NULL DEFAULT '',
-  `route_path` varchar(255) NOT NULL DEFAULT '',
-  `request_data` text,
-  `ip` varchar(64) NOT NULL DEFAULT '',
+  `admin_id` bigint(20) unsigned NOT NULL DEFAULT '0' COMMENT '???ID',
+  `admin_name` varchar(100) NOT NULL DEFAULT '' COMMENT '?????',
+  `module_name` varchar(100) NOT NULL DEFAULT '' COMMENT '?????',
+  `action_name` varchar(100) NOT NULL DEFAULT '' COMMENT '?????',
+  `operation_name` varchar(200) NOT NULL DEFAULT '' COMMENT '????',
+  `controller_name` varchar(100) NOT NULL DEFAULT '' COMMENT '????',
+  `method_name` varchar(100) NOT NULL DEFAULT '' COMMENT '???',
+  `http_method` varchar(10) NOT NULL DEFAULT '' COMMENT '????',
+  `route_path` varchar(255) NOT NULL DEFAULT '' COMMENT '????',
+  `request_data` text COMMENT '????',
+  `ip` varchar(64) NOT NULL DEFAULT '' COMMENT 'IP??',
   `user_agent` varchar(255) NOT NULL DEFAULT '' COMMENT 'User Agent',
-  `result_status` tinyint(4) NOT NULL DEFAULT '1',
-  `result_message` varchar(255) NOT NULL DEFAULT '',
+  `result_status` tinyint(4) NOT NULL DEFAULT '1' COMMENT '???? 1?? 0??',
+  `result_message` varchar(255) NOT NULL DEFAULT '' COMMENT '????',
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -611,8 +620,8 @@ CREATE TABLE IF NOT EXISTS `system_logs` (
   KEY `idx_module_name` (`module_name`),
   KEY `idx_http_method` (`http_method`),
   KEY `idx_created_at` (`created_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
--- tags;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='???????';
+
 CREATE TABLE IF NOT EXISTS `tags` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `name` varchar(50) NOT NULL COMMENT '标签名称',
@@ -625,7 +634,7 @@ CREATE TABLE IF NOT EXISTS `tags` (
   UNIQUE KEY `name` (`name`),
   UNIQUE KEY `slug` (`slug`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='标签表';
--- tutorial_chapters;
+
 CREATE TABLE IF NOT EXISTS `tutorial_chapters` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `tutorial_id` bigint(20) unsigned NOT NULL COMMENT '所属教程ID',
@@ -651,39 +660,39 @@ CREATE TABLE IF NOT EXISTS `tutorial_chapters` (
   KEY `idx_parent_id` (`parent_id`),
   KEY `idx_status_sort` (`status`,`sort`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='教程章节表';
--- tutorial_unlock_logs;
+
 CREATE TABLE IF NOT EXISTS `tutorial_unlock_logs` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` bigint(20) unsigned NOT NULL,
-  `tutorial_id` bigint(20) unsigned NOT NULL,
-  `points_cost` int(10) unsigned NOT NULL DEFAULT '0',
-  `status` tinyint(1) NOT NULL DEFAULT '1',
+  `user_id` bigint(20) unsigned NOT NULL COMMENT '??ID',
+  `tutorial_id` bigint(20) unsigned NOT NULL COMMENT '??ID',
+  `points_cost` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '??????',
+  `status` tinyint(1) NOT NULL DEFAULT '1' COMMENT '???1???',
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_user_tutorial` (`user_id`,`tutorial_id`),
   KEY `idx_tutorial_id` (`tutorial_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
--- tutorials;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='???????';
+
 CREATE TABLE IF NOT EXISTS `tutorials` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `admin_id` bigint(20) unsigned DEFAULT NULL COMMENT '创建人管理员ID',
-  `category_id` bigint(20) unsigned DEFAULT NULL,
+  `category_id` bigint(20) unsigned DEFAULT NULL COMMENT '??????ID',
   `title` varchar(200) NOT NULL COMMENT '教程标题',
   `slug` varchar(200) DEFAULT NULL COMMENT '教程别名',
   `description` varchar(500) DEFAULT NULL COMMENT '教程简介',
-  `excerpt_auto_generated` tinyint(1) NOT NULL DEFAULT '1',
-  `content` longtext,
-  `markdown` longtext,
-  `access_type` varchar(20) NOT NULL DEFAULT 'public',
-  `points_cost` int(10) unsigned NOT NULL DEFAULT '0',
-  `preview_mode` varchar(20) NOT NULL DEFAULT 'summary',
-  `preview_content` text,
+  `excerpt_auto_generated` tinyint(1) NOT NULL DEFAULT '1' COMMENT '????????',
+  `content` longtext COMMENT '???????',
+  `markdown` longtext COMMENT '?? Markdown ??',
+  `access_type` varchar(20) NOT NULL DEFAULT 'public' COMMENT '?????public/login/points',
+  `points_cost` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '????????',
+  `preview_mode` varchar(20) NOT NULL DEFAULT 'summary' COMMENT '?????summary/auto/custom',
+  `preview_content` text COMMENT '???????',
   `cover` varchar(255) DEFAULT NULL COMMENT '教程封面',
   `difficulty` tinyint(4) DEFAULT '1' COMMENT '难度：1入门 2进阶 3高级',
   `status` tinyint(4) NOT NULL DEFAULT '1' COMMENT '状态：0草稿 1发布 2隐藏',
   `is_recommend` tinyint(4) NOT NULL DEFAULT '0' COMMENT '是否推荐',
-  `comment_enabled` tinyint(1) NOT NULL DEFAULT '1',
+  `comment_enabled` tinyint(1) NOT NULL DEFAULT '1' COMMENT '??????',
   `view_count` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '浏览量',
   `chapter_count` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '章节数量',
   `sort` int(11) NOT NULL DEFAULT '0' COMMENT '排序',
@@ -692,7 +701,7 @@ CREATE TABLE IF NOT EXISTS `tutorials` (
   `seo_title` varchar(255) DEFAULT NULL,
   `seo_keywords` varchar(255) DEFAULT NULL,
   `seo_description` varchar(500) DEFAULT NULL,
-  `seo_auto_generated` tinyint(1) NOT NULL DEFAULT '1',
+  `seo_auto_generated` tinyint(1) NOT NULL DEFAULT '1' COMMENT '??????SEO??',
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `deleted_at` datetime DEFAULT NULL,
@@ -704,7 +713,7 @@ CREATE TABLE IF NOT EXISTS `tutorials` (
   KEY `idx_tutorial_access_type` (`access_type`),
   KEY `idx_tutorial_comment_enabled` (`comment_enabled`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='教程表';
--- upload_files;
+
 CREATE TABLE IF NOT EXISTS `upload_files` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `admin_id` bigint(20) unsigned DEFAULT NULL COMMENT '上传管理员ID',
@@ -722,35 +731,35 @@ CREATE TABLE IF NOT EXISTS `upload_files` (
   KEY `idx_admin_id` (`admin_id`),
   KEY `idx_user_id` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='上传文件表';
--- user_login_logs;
+
 CREATE TABLE IF NOT EXISTS `user_login_logs` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` bigint(20) unsigned NOT NULL DEFAULT '0',
-  `login_type` varchar(30) NOT NULL DEFAULT 'password',
-  `status` tinyint(1) NOT NULL DEFAULT '1',
-  `ip` varchar(64) NOT NULL DEFAULT '',
+  `user_id` bigint(20) unsigned NOT NULL DEFAULT '0' COMMENT '??ID',
+  `login_type` varchar(30) NOT NULL DEFAULT 'password' COMMENT '????',
+  `status` tinyint(1) NOT NULL DEFAULT '1' COMMENT '?? 1?? 0??',
+  `ip` varchar(64) NOT NULL DEFAULT '' COMMENT '??IP',
   `user_agent` varchar(500) NOT NULL DEFAULT '' COMMENT 'User-Agent',
-  `remark` varchar(255) NOT NULL DEFAULT '',
+  `remark` varchar(255) NOT NULL DEFAULT '' COMMENT '??',
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_user_created` (`user_id`,`created_at`),
   KEY `idx_status_created` (`status`,`created_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
--- user_signin_logs;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='????????';
+
 CREATE TABLE IF NOT EXISTS `user_signin_logs` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `user_id` bigint(20) unsigned NOT NULL,
-  `sign_date` date NOT NULL,
-  `points_reward` int(10) unsigned NOT NULL DEFAULT '0',
-  `remark` varchar(255) DEFAULT NULL,
+  `user_id` bigint(20) unsigned NOT NULL COMMENT '??ID',
+  `sign_date` date NOT NULL COMMENT '????',
+  `points_reward` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '??????',
+  `remark` varchar(255) DEFAULT NULL COMMENT '??',
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_user_sign_date` (`user_id`,`sign_date`),
   KEY `idx_sign_date` (`sign_date`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
--- users;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='??????';
+
 CREATE TABLE IF NOT EXISTS `users` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `username` varchar(50) NOT NULL COMMENT '用户名',
@@ -760,7 +769,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `password` varchar(255) NOT NULL COMMENT '密码哈希',
   `avatar` varchar(255) DEFAULT NULL COMMENT '头像',
   `bio` varchar(255) DEFAULT NULL COMMENT '个人简介',
-  `points` int(10) unsigned NOT NULL DEFAULT '0',
+  `points` int(10) unsigned NOT NULL DEFAULT '0' COMMENT '??????',
   `status` tinyint(4) NOT NULL DEFAULT '1' COMMENT '状态：1正常 0禁用',
   `last_login_ip` varchar(45) DEFAULT NULL COMMENT '最后登录IP',
   `last_login_at` datetime DEFAULT NULL COMMENT '最后登录时间',
@@ -772,7 +781,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   UNIQUE KEY `email` (`email`),
   UNIQUE KEY `mobile` (`mobile`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='前台用户表';
--- wx_login_sessions;
+
 CREATE TABLE IF NOT EXISTS `wx_login_sessions` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `session_key` varchar(64) NOT NULL COMMENT '动态码(UUID)',
@@ -786,7 +795,7 @@ CREATE TABLE IF NOT EXISTS `wx_login_sessions` (
   KEY `idx_status` (`status`),
   KEY `idx_expired` (`expired_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='微信登录会话表';
--- wx_users;
+
 CREATE TABLE IF NOT EXISTS `wx_users` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `user_id` bigint(20) unsigned DEFAULT NULL COMMENT '关联本地用户ID(NULL=未绑定)',
@@ -802,8 +811,7 @@ CREATE TABLE IF NOT EXISTS `wx_users` (
   UNIQUE KEY `uk_openid` (`openid`),
   KEY `idx_user_id` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='微信用户绑定表';
-;
--- Default super-administrator role;
+
 INSERT IGNORE INTO `roles` (`id`, `name`, `description`, `status`) VALUES
 (1, '超级管理员', '拥有全部后台权限', 1);
 ;

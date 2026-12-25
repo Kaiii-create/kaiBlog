@@ -129,10 +129,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
             $errors[] = '站点地址必须是有效的 HTTP 或 HTTPS 地址。';
         }
         if (!preg_match('/^[A-Za-z0-9_]{3,32}$/', $adminName)) {
-            $errors[] = '管理员账号需为 3–32 位字母、数字或下划线。';
+            $errors[] = '管理员账号需为 3-32 位字母、数字或下划线。';
         }
         if (strlen($adminPassword) < 10 || strlen($adminPassword) > 72) {
-            $errors[] = '管理员密码长度需为 10–72 个字符。';
+            $errors[] = '管理员密码长度需为 10-72 个字符。';
         }
         if ($adminPassword !== $adminPasswordConfirm) {
             $errors[] = '两次输入的管理员密码不一致。';
@@ -226,129 +226,143 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
     <style>
         :root {
             color-scheme: light;
-            --bg: #f3f6fb;
-            --line: #ccd6e5;
+            --bg: #f3f5f8;
+            --surface: #fcfdff;
+            --surface-subtle: #f6f8fb;
+            --line: #d5dde8;
+            --line-strong: #b9c5d6;
             --text: #17233a;
             --muted: #52627a;
             --blue: #3d5ccc;
+            --blue-hover: #304fb9;
             --green: #087f5b;
-            --red: #c92a4c;
+            --red: #b42348;
+            /* Panels use 16px, controls use 10px, and step markers are circular. */
+            --radius-panel: 16px;
+            --radius-control: 10px;
         }
         * { box-sizing: border-box; }
         body {
             margin: 0;
             min-height: 100vh;
-            background-color: var(--bg);
-            background-image: radial-gradient(circle at 15% 0, #dce6fa, transparent 40%), radial-gradient(circle at 90% 100, #e8e1f6, transparent 42%);
+            min-height: 100dvh;
+            background: var(--bg);
             color: var(--text);
-            font: 14px/1.7 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+            font: 14px/1.65 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+            -webkit-font-smoothing: antialiased;
         }
-        .shell { width: min(960px, calc(100% - 32px)); margin: 0 auto; padding: 46px 0; }
+        .shell { width: min(960px, calc(100% - 40px)); margin: 0 auto; padding: 40px 0 32px; }
         .brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 30px; }
-        .identity { display: flex; align-items: center; gap: 13px; }
-        .logo { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; background: #3d5ccc; box-shadow: 0 10px 32px #5270e633; color: #fff; font-size: 23px; font-weight: 800; }
-        .identity h1 { margin: 0; color: #14213a; font-size: 21px; letter-spacing: .02em; }
-        .identity p { margin: 0; color: var(--muted); font-size: 12px; }
-        .version { padding: 4px 10px; border: 1px solid #aebbd0; border-radius: 99px; color: #35445e; font-size: 12px; }
-        .steps { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 18px; padding: 0 12px; }
-        .step { position: relative; display: block; text-align: center; color: #52627a; font-size: 12px; font-weight: 600; text-decoration: none; }
-        a.step:hover { color: #2547b8; }
-        .step:not(:last-child)::after { content: ""; position: absolute; top: 14px; left: calc(50% + 20px); width: calc(100% - 40px); height: 1px; background: #b7c4d8; }
-        .number { position: relative; z-index: 1; display: grid; place-items: center; width: 29px; height: 29px; margin: 0 auto 7px; border: 1px solid #aebbd0; border-radius: 50%; background: #f3f6fb; color: #35445e; font-size: 12px; }
-        .step.active { color: #2547b8; }
-        .step.active .number { border-color: var(--blue); background: var(--blue); color: #fff; box-shadow: 0 0 0 5px #3d5ccc16; }
-        .step.done { color: #087f5b; }
-        .step.done .number { border-color: #69a894; background: #eff9f5; color: #087f5b; }
-        .card { --line: #d8e0ec; --text: #17233a; --muted: #52627a; --green: #087f5b; --red: #c92a4c; position: relative; border: 1px solid #d3ddea; border-radius: 18px; background: #fbfcff; color: var(--text); box-shadow: 0 20px 60px #30466d14, inset 0 1px 0 #fff; overflow: hidden; }
+        .identity { display: flex; align-items: center; gap: 12px; }
+        .logo { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--blue); color: #f8fbff; font-size: 22px; font-weight: 800; letter-spacing: -.03em; }
+        .identity h1 { margin: 0; color: var(--text); font-size: 20px; line-height: 1.35; letter-spacing: -.01em; }
+        .identity p { margin: 3px 0 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+        .steps { display: grid; grid-template-columns: repeat(4, 1fr); margin-bottom: 22px; padding: 0 12px; }
+        .step { position: relative; display: block; color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.4; text-align: center; text-decoration: none; }
+        a.step:hover { color: var(--blue-hover); }
+        .step:not(:last-child)::after { content: ""; position: absolute; top: 15px; left: calc(50% + 22px); width: calc(100% - 44px); height: 1px; background: #c5cfdd; }
+        .number { position: relative; z-index: 1; display: grid; place-items: center; width: 30px; height: 30px; margin: 0 auto 8px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--bg); color: #35445e; font-size: 12px; font-variant-numeric: tabular-nums; }
+        .step.active { color: var(--blue-hover); }
+        .step.active .number { border-color: var(--blue); background: var(--blue); color: #f8fbff; box-shadow: 0 0 0 4px #e4eafa; }
+        .step.done { color: var(--green); }
+        .step.done .number { border-color: #8bbbab; background: #edf7f3; color: var(--green); }
+        .card { position: relative; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); color: var(--text); box-shadow: 0 18px 46px rgba(37, 54, 82, .07); overflow: hidden; }
         .card.is-loading { pointer-events: none; }
-        .card.is-loading::after { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: #3d5ccc; transform-origin: left; animation: install-progress 8s cubic-bezier(.16, 1, .3, 1) forwards; }
-        .content { padding: 36px 40px; }
-        .heading { margin-bottom: 25px; }
-        .eyebrow { margin-bottom: 5px; color: #3d5ccc; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-        .heading h2 { margin: 0 0 6px; font-size: 25px; letter-spacing: -.02em; }
+        .card.is-loading::after { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--blue); transform-origin: left; animation: install-progress 8s cubic-bezier(.16, 1, .3, 1) forwards; }
+        .content { padding: 38px 40px 36px; }
+        .heading { margin-bottom: 26px; }
+        .heading h2 { margin: 0 0 8px; font-size: 26px; line-height: 1.3; letter-spacing: -.025em; }
         .heading h2:focus { outline: none; }
-        .heading p { margin: 0; color: var(--muted); }
-        .notice { padding: 13px 16px; margin-bottom: 18px; border: 1px solid #e9a6b3; border-radius: 10px; background: #fff2f4; color: #a51f3d; }
+        .heading p { max-width: 65ch; margin: 0; color: var(--muted); }
+        .notice { padding: 13px 16px; margin-bottom: 18px; border: 1px solid #e5a4b3; border-radius: var(--radius-control); background: #fdf1f4; color: #98203e; }
         .license { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px; }
-        .license-item { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-        .license-item strong { display: block; margin-bottom: 3px; color: #17233a; }
+        .license-item { padding: 17px 18px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface-subtle); }
+        .license-item strong { display: block; margin-bottom: 4px; color: var(--text); font-size: 14px; }
         .license-item span { color: var(--muted); font-size: 13px; }
-        .license-note { padding: 15px 17px; border-left: 3px solid #3d5ccc; border-radius: 0 10px 10px 0; background: #eef2fc; color: #42536c; font-size: 13px; }
-        .license-note a { color: #2547b8; }
-        .agree { display: flex; align-items: flex-start; gap: 10px; margin: 23px 0; color: #263650; cursor: pointer; }
-        .agree input { width: 16px; height: 16px; margin-top: 4px; accent-color: #3d5ccc; }
-        .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-        .check { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
-        .check .status { font-size: 12px; font-weight: 600; }
+        .license-note { padding: 15px 17px; border-left: 3px solid var(--blue); border-radius: 0 var(--radius-control) var(--radius-control) 0; background: #edf2fc; color: #42536c; font-size: 13px; }
+        .license-note a { color: #2547b8; text-underline-offset: 3px; }
+        .agree { display: flex; align-items: flex-start; gap: 10px; margin: 24px 0; color: #263650; cursor: pointer; }
+        .agree input { flex: 0 0 auto; width: 17px; height: 17px; margin-top: 3px; accent-color: var(--blue); }
+        .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .check { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; padding: 11px 14px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface-subtle); }
+        .check:last-child:nth-child(odd) { grid-column: 1 / -1; }
+        .check .status { flex: 0 0 auto; font-size: 12px; font-weight: 700; }
         .check.ok .status { color: var(--green); }
         .check.bad .status { color: var(--red); }
-        .check.bad { border-color: #e9a6b3; }
+        .check.bad { border-color: #e5a4b3; background: #fdf1f4; }
         .environment-note { margin: 18px 0 0; color: var(--muted); font-size: 12px; }
-        .section-title { display: flex; align-items: center; gap: 10px; margin: 25px 0 13px; font-size: 14px; }
+        .section-title { display: flex; align-items: center; gap: 12px; margin: 28px 0 14px; font-size: 14px; line-height: 1.4; }
         .section-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 18px; }
         label.field { display: block; color: #35445e; }
-        label.field span { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; }
-        input[type=text], input[type=password], input[type=url], input[type=number] { width: 100%; padding: 11px 13px; border: 1px solid #bdc9da; border-radius: 10px; outline: none; background: #fff; color: #17233a; transition: border-color .18s, box-shadow .18s; }
-        input:hover { border-color: #94a5bf; }
-        input:focus { border-color: #3d5ccc; box-shadow: 0 0 0 3px #3d5ccc1f; }
-        .full { grid-column: 1/-1; }
+        label.field span { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 650; }
+        input[type=text], input[type=password], input[type=url], input[type=number] { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); outline: none; background: #f9fbfd; color: var(--text); font: inherit; transition: border-color .18s, box-shadow .18s, background-color .18s; }
+        input:hover { border-color: #8fa1ba; }
+        input:focus-visible { border-color: var(--blue); background: var(--surface); box-shadow: 0 0 0 3px rgba(61, 92, 204, .14); }
+        input:disabled, input[readonly] { background: #edf1f6; color: var(--muted); cursor: not-allowed; }
+        .full { grid-column: 1 / -1; }
         .actions { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); }
         .hint { color: var(--muted); font-size: 12px; }
-        .button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 10px 22px; border: 1px solid transparent; border-radius: 10px; background: #3d5ccc; color: #fff; font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer; box-shadow: 0 6px 16px #3d5ccc24; transition: transform .16s, background-color .16s, box-shadow .16s; }
-        .button:hover { background: #304fb9; box-shadow: 0 8px 20px #3d5ccc30; transform: translateY(-1px); }
+        .button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 22px; border: 1px solid transparent; border-radius: var(--radius-control); background: var(--blue); color: #f8fbff; font: inherit; font-weight: 700; line-height: 1.4; text-decoration: none; white-space: nowrap; cursor: pointer; box-shadow: 0 5px 14px rgba(61, 92, 204, .16); transition: transform .16s, background-color .16s, box-shadow .16s; }
+        .button:hover { background: var(--blue-hover); box-shadow: 0 7px 18px rgba(61, 92, 204, .2); transform: translateY(-1px); }
         .button:active { transform: scale(.98); }
-        .button.secondary { border-color: #aebbd0; background: #fff; color: #35445e; box-shadow: none; }
-        .button.secondary:hover { background: #f3f6fb; }
+        .button.secondary { border-color: var(--line-strong); background: var(--surface-subtle); color: #35445e; box-shadow: none; }
+        .button.secondary:hover { background: #eaf0f7; }
         .button:disabled { opacity: .6; cursor: wait; transform: none; }
-        .back { color: #42536c; text-decoration: none; }
-        .back:hover { color: #2547b8; }
-        .button:focus-visible, .back:focus-visible, a.step:focus-visible { outline: 3px solid #3d5ccc55; outline-offset: 4px; }
-        .success { text-align: center; padding: 18px 0 8px; }
-        .success-icon { display: grid; place-items: center; width: 66px; height: 66px; margin: 0 auto 18px; border: 1px solid #8bc8b2; border-radius: 50%; background: #eaf7f2; color: var(--green); font-size: 30px; }
-        .success h2 { margin: 0 0 8px; font-size: 27px; }
-        .success p { max-width: 560px; margin: 0 auto 22px; color: var(--muted); }
+        .back { display: inline-flex; align-items: center; min-height: 42px; color: #42536c; text-decoration: none; }
+        .back:hover { color: var(--blue-hover); text-decoration: underline; text-underline-offset: 4px; }
+        .button:focus-visible, .back:focus-visible, a.step:focus-visible, .license-note a:focus-visible { outline: 3px solid rgba(61, 92, 204, .38); outline-offset: 4px; }
+        .success { padding: 16px 0 8px; text-align: center; }
+        .success-icon { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 18px; border: 1px solid #8bc8b2; border-radius: 50%; background: #eaf7f2; color: var(--green); font-size: 29px; }
+        .success h2 { margin: 0 0 9px; font-size: 27px; line-height: 1.3; letter-spacing: -.02em; }
+        .success h2:focus { outline: none; }
+        .success p { max-width: 580px; margin: 0 auto 22px; color: var(--muted); }
         .success .actions { justify-content: center; flex-wrap: wrap; border: 0; }
         .review { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .review-item { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
-        .review-item span { display: block; color: var(--muted); font-size: 12px; }
-        .review-item strong { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
-        .footer { margin-top: 18px; text-align: center; color: #52627a; font-size: 11px; }
+        .review-item { padding: 15px 16px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface-subtle); }
+        .review-item span { display: block; margin-bottom: 2px; color: var(--muted); font-size: 12px; }
+        .review-item strong { color: var(--text); font-weight: 650; overflow-wrap: anywhere; }
+        .footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 20px; color: var(--muted); font-size: 11px; text-align: center; }
         code { color: #2547b8; }
         @keyframes install-progress { from { transform: scaleX(.06); } to { transform: scaleX(.96); } }
-        ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; animation-timing-function: ease-out; }
+        ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; animation-timing-function: ease-out; }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
         }
-        @media(max-width:680px) {
-            .shell { width: min(100% - 22px, 960px); padding: 24px 0; }
-            .content { padding: 25px 20px; }
+        @media (max-width: 680px) {
+            .shell { width: calc(100% - 24px); padding: 24px 0; }
+            .brand { margin-bottom: 24px; }
+            .logo { width: 40px; height: 40px; }
+            .identity h1 { font-size: 18px; }
+            .steps { padding: 0; }
+            .content { padding: 27px 20px 25px; }
             .grid, .checks, .license, .review { grid-template-columns: 1fr; }
-            .step { font-size: 10px; }
-            .step:not(:last-child)::after { left: calc(50% + 16px); width: calc(100% - 32px); }
-            .heading h2 { font-size: 22px; }
+            .check:last-child:nth-child(odd) { grid-column: auto; }
+            .step { font-size: 11px; }
+            .step:not(:last-child)::after { left: calc(50% + 17px); width: calc(100% - 34px); }
+            .heading h2 { font-size: 23px; }
             .actions { align-items: flex-start; flex-wrap: wrap; }
-            .version { display: none; }
+            .button { padding-inline: 18px; }
         }
     </style>
 </head>
 <body><main class="shell">
-    <header class="brand"><div class="identity"><div class="logo">K</div><div><h1>KaiBlog 安装向导</h1><p>ThinkPHP · Vue 3 · MySQL</p></div></div></header>
+    <header class="brand"><div class="identity"><div class="logo" aria-hidden="true">K</div><div><h1>KaiBlog 安装向导</h1><p>ThinkPHP / Vue 3 / MySQL</p></div></div></header>
     <nav class="steps" aria-label="安装步骤">
         <?php foreach ([1 => '开源协议', 2 => '环境检测', 3 => '站点配置', 4 => '安装完成'] as $number => $label): ?>
             <?php $stepClass = 'step ' . ($number === $step ? 'active' : ($number < $step ? 'done' : '')); ?>
             <?php if ($installed && !empty($_SESSION['install_summary']) && $number < 4): ?>
-                <a class="<?= $stepClass ?>" href="?step=<?= $number ?>"><span class="number"><?= $number < $step ? '✓' : $number ?></span><?= $label ?></a>
+                <a class="<?= $stepClass ?>" href="?step=<?= $number ?>"<?= $number === $step ? ' aria-current="step"' : '' ?>><span class="number"><?= $number < $step ? '✓' : $number ?></span><?= $label ?></a>
             <?php else: ?>
-                <div class="<?= $stepClass ?>"><span class="number"><?= $number < $step ? '✓' : $number ?></span><?= $label ?></div>
+                <div class="<?= $stepClass ?>"<?= $number === $step ? ' aria-current="step"' : '' ?>><span class="number"><?= $number < $step ? '✓' : $number ?></span><?= $label ?></div>
             <?php endif; ?>
         <?php endforeach; ?>
     </nav>
-    <section class="card"><div class="content">
+    <section class="card" aria-label="安装内容"><div class="content">
         <?php foreach ($errors as $error): ?><div class="notice" role="alert"><?= htmlValue($error) ?></div><?php endforeach; ?>
 
         <?php if ($step === 1): ?>
-            <div class="heading"><div class="eyebrow">Step 01 · License</div><h2>开源协议</h2><p>在开始安装前，请阅读 KaiBlog 使用的 Apache License 2.0。</p></div>
+            <div class="heading"><h2>开源协议</h2><p>在开始安装前，请阅读 KaiBlog 使用的 Apache License 2.0。</p></div>
             <div class="license">
                 <div class="license-item"><strong>自由使用与修改</strong><span>允许个人或商业使用、复制、修改和再分发。</span></div>
                 <div class="license-item"><strong>保留版权与协议</strong><span>分发时需保留协议、版权及相关声明，并标注修改。</span></div>
@@ -367,9 +381,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
             <?php endif; ?>
 
         <?php elseif ($step === 2): ?>
-            <div class="heading"><div class="eyebrow">Step 02 · Environment</div><h2>环境检测</h2><p>安装前确认 PHP 扩展、安装文件与目录权限均满足要求。</p></div>
+            <div class="heading"><h2>环境检测</h2><p>安装前确认 PHP 扩展、安装文件与目录权限均满足要求。</p></div>
             <div class="checks"><?php foreach ($requirements as $label => $passed): ?><div class="check <?= $passed ? 'ok' : 'bad' ?>"><span><?= htmlValue($label) ?></span><span class="status"><?= $passed ? '✓ 通过' : '✕ 未通过' ?></span></div><?php endforeach; ?></div>
-            <p class="environment-note">当前 PHP：<?= PHP_VERSION ?> · 数据库将在下一步进行实际连接检测。</p>
+            <p class="environment-note">当前 PHP：<?= PHP_VERSION ?>。数据库将在下一步进行实际连接检测。</p>
             <?php if ($review): ?>
                 <div class="actions"><a class="back" href="?step=1">← 上一步：开源协议</a><a class="button" href="?step=3">下一步：站点配置 →</a></div>
             <?php else: ?>
@@ -380,7 +394,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
 
         <?php elseif ($step === 3): ?>
             <?php if ($review): ?>
-                <div class="heading"><div class="eyebrow">Step 03 · Configuration Review</div><h2>站点配置</h2><p>安装已完成，以下信息仅供查看。数据库密码和管理员密码不会显示。</p></div>
+                <div class="heading"><h2>站点配置</h2><p>安装已完成，以下信息仅供查看。数据库密码和管理员密码不会显示。</p></div>
                 <div class="review">
                     <?php foreach ($_SESSION['install_summary'] as $label => $value): ?>
                         <div class="review-item"><span><?= htmlValue((string)$label) ?></span><strong><?= htmlValue((string)$value) ?></strong></div>
@@ -388,7 +402,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
                 </div>
                 <div class="actions"><a class="back" href="?step=2">← 上一步：环境检测</a><a class="button secondary" href="?step=4">返回安装完成</a></div>
             <?php else: ?>
-                <div class="heading"><div class="eyebrow">Step 03 · Configuration</div><h2>安装配置</h2><p>请使用空数据库。站点地址将自动使用当前访问地址，密码不会保存到安装会话。</p></div>
+                <div class="heading"><h2>安装配置</h2><p>请使用空数据库。站点地址将自动使用当前访问地址，密码不会保存到安装会话。</p></div>
                 <form method="post"><input type="hidden" name="token" value="<?= htmlValue($_SESSION['install_token']) ?>"><input type="hidden" name="action" value="install">
                     <h3 class="section-title">数据库配置</h3><div class="grid">
                         <label class="field"><span>数据库主机</span><input type="text" name="db_host" value="<?= htmlValue(inputValue('db_host', '127.0.0.1')) ?>" required></label>
@@ -408,8 +422,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$installed) {
             <?php endif; ?>
 
         <?php else: ?>
-            <div class="success"><div class="success-icon">✓</div><h2><?= $success ? '安装完成' : '安装入口已锁定' ?></h2><p><?= $success ? '数据库、管理员和安全配置均已创建。请使用安装时设置的账号密码登录后台。' : '检测到 .env 或安装锁。如需重新安装，请先备份数据，再处理原数据库、.env 与 runtime/install.lock。' ?></p><div class="actions"><?php if (!empty($_SESSION['install_summary'])): ?><a class="button secondary" href="?step=3">← 返回上一步</a><?php endif; ?><a class="button" href="/">访问网站</a><a class="button" href="/kaiii/">进入管理后台</a></div></div>
+            <div class="success"><div class="success-icon" aria-hidden="true">✓</div><h2><?= $success ? '安装完成' : '安装入口已锁定' ?></h2><p><?= $success ? '数据库、管理员和安全配置均已创建。请使用安装时设置的账号密码登录后台。' : '检测到 .env 或安装锁。如需重新安装，请先备份数据，再处理原数据库、.env 与 runtime/install.lock。' ?></p><div class="actions"><?php if (!empty($_SESSION['install_summary'])): ?><a class="button secondary" href="?step=3">← 返回上一步</a><?php endif; ?><a class="button" href="/">访问网站</a><a class="button" href="/kaiii/">进入管理后台</a></div></div>
         <?php endif; ?>
     </div></section>
-    <footer class="footer">KaiBlog · Apache License 2.0 · 请勿在公网长期开放未锁定的安装入口</footer>
+    <footer class="footer"><span>KaiBlog / Apache License 2.0</span><span>请勿在公网长期开放未锁定的安装入口</span></footer>
 </main><script src="/install.js" defer></script></body></html>

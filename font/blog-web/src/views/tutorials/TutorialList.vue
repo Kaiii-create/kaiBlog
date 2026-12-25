@@ -1,6 +1,12 @@
 <template>
   <div class="tutorial-list-page">
     <div class="page-container">
+      <section class="list-hero">
+        <p class="hero-kicker">Tutorials</p>
+        <h1>系统教程</h1>
+        <p>按章节编排的专题教程，循序渐进掌握核心技术栈。</p>
+      </section>
+
       <section v-if="rootCategory || rootChildren.length" class="filters glass-card">
         <button
           type="button"
@@ -22,7 +28,18 @@
         </button>
       </section>
 
-      <div v-if="tutorials.length" class="tutorial-grid">
+      <div v-if="loading" class="tutorial-grid">
+        <div v-for="n in 4" :key="n" class="tutorial-card glass-card skeleton-tutorial">
+          <div class="sk-side"></div>
+          <div class="sk-body">
+            <div class="sk-line sk-w-35"></div>
+            <div class="sk-line sk-w-85 sk-h-lg"></div>
+            <div class="sk-line sk-w-70"></div>
+          </div>
+        </div>
+      </div>
+
+      <div v-else-if="tutorials.length" class="tutorial-grid">
         <div
           v-for="tutorial in tutorials"
           :key="tutorial.id"
@@ -30,7 +47,14 @@
           @click="$router.push('/tutorials/' + tutorial.id)"
         >
           <div class="tutorial-cover">
-            <el-icon><Reading /></el-icon>
+            <img
+              :src="resolveTutorialCover(tutorial)"
+              :alt="tutorial.title"
+              loading="lazy"
+              decoding="async"
+              @error="handleCoverError(tutorial.id)"
+            />
+            <span class="tutorial-cover-badge">{{ tutorialBadge(tutorial) }}</span>
           </div>
           <div class="tutorial-body">
             <div class="tutorial-meta-top">
@@ -75,14 +99,17 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, Clock, Collection, Reading, View } from '@element-plus/icons-vue'
-import { webApi } from '../../api'
+import { ArrowRight, Clock, Collection, View } from '@element-plus/icons-vue'
+import { resolveAssetUrl, webApi } from '../../api'
+import { getTutorialCover } from '../../utils/defaultCovers'
 
 const route = useRoute()
 const router = useRouter()
 const tutorials = ref([])
 const categories = ref([])
+const loading = ref(true)
 const total = ref(0)
+const failedCoverIds = ref({})
 const currentPage = ref(Number(route.query.page) || 1)
 const pageSize = ref(6)
 
@@ -125,6 +152,7 @@ async function fetchCategories() {
 }
 
 async function fetchData() {
+  loading.value = true
   const params = {
     page: currentPage.value,
     page_size: pageSize.value,
@@ -143,6 +171,8 @@ async function fetchData() {
     }
   } catch (error) {
     console.error('获取教程列表失败:', error)
+  } finally {
+    loading.value = false
   }
 }
 
@@ -168,6 +198,31 @@ function difficultyLabel(level) {
   return ['', '入门', '进阶', '高级'][level] || '入门'
 }
 
+function resolveTutorialCover(tutorial) {
+  if (tutorial?.cover && !failedCoverIds.value[tutorial.id]) {
+    return resolveAssetUrl(tutorial.cover)
+  }
+  return getTutorialCover(tutorial)
+}
+
+function handleCoverError(id) {
+  failedCoverIds.value = { ...failedCoverIds.value, [id]: true }
+}
+
+function tutorialBadge(tutorial) {
+  const text = `${tutorial?.title || ''} ${tutorial?.category?.name || ''}`.toLowerCase()
+  if (text.includes('mysql')) return 'MySQL'
+  if (text.includes('redis')) return 'Redis'
+  if (text.includes('docker')) return 'Docker'
+  if (text.includes('linux')) return 'Linux'
+  if (text.includes('git')) return 'Git'
+  if (text.includes('nginx')) return 'Nginx'
+  if (text.includes('rabbitmq')) return 'RabbitMQ'
+  if (text.includes('php')) return 'PHP'
+  if (text.includes('vue')) return 'Vue'
+  return tutorial?.category?.name || '专题教程'
+}
+
 function formatDate(dateStr) {
   if (!dateStr) return ''
   return String(dateStr).split(' ')[0]
@@ -190,35 +245,64 @@ onMounted(async () => {
 
 <style scoped lang="scss">
 .tutorial-list-page {
-  padding-bottom: 60px;
+  padding: 28px 0 60px;
+}
+
+.list-hero {
+  margin-bottom: 24px;
+
+  .hero-kicker {
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-primary);
+    margin-bottom: 6px;
+  }
+
+  h1 {
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--color-text);
+    margin-bottom: 6px;
+  }
+
+  p:last-child {
+    color: var(--color-text-secondary);
+    font-size: 0.95rem;
+  }
 }
 
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin: 24px 0;
-  padding: 14px;
+  gap: 8px;
+  margin: 0 0 24px;
+  padding: 12px 14px;
 }
 
 .filter-chip {
   border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-bg-card) 92%, var(--color-primary) 8%);
+  background: var(--color-bg);
   color: var(--color-text-secondary);
   border-radius: 999px;
-  padding: 9px 16px;
-  transition: all 0.22s ease;
+  padding: 7px 16px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
 
   &:hover {
-    border-color: color-mix(in srgb, var(--color-primary) 32%, var(--color-border) 68%);
-    color: var(--color-text-primary);
+    border-color: var(--color-border-hover);
+    color: var(--color-primary);
+    background: var(--color-bg-elevated);
   }
 
   &.active {
-    background: color-mix(in srgb, var(--color-primary) 14%, var(--color-bg-card) 86%);
-    border-color: color-mix(in srgb, var(--color-primary) 42%, transparent);
-    color: var(--color-primary);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 10%, transparent);
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #ffffff;
+    font-weight: 600;
   }
 }
 
@@ -228,25 +312,96 @@ onMounted(async () => {
   gap: 24px;
 }
 
+.skeleton-tutorial {
+  pointer-events: none;
+  min-height: 170px;
+}
+
+.sk-side {
+  width: 160px;
+  flex-shrink: 0;
+  background: linear-gradient(90deg, var(--color-bg-elevated) 25%, var(--color-bg-card) 50%, var(--color-bg-elevated) 75%);
+  background-size: 200% 100%;
+  animation: sk-shimmer 1.4s ease-in-out infinite;
+}
+
+.sk-body {
+  flex: 1;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sk-line {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--color-bg-elevated) 25%, var(--color-bg-card) 50%, var(--color-bg-elevated) 75%);
+  background-size: 200% 100%;
+  animation: sk-shimmer 1.4s ease-in-out infinite;
+}
+
+.sk-h-lg { height: 18px; }
+.sk-w-35 { width: 35%; }
+.sk-w-70 { width: 70%; }
+.sk-w-85 { width: 85%; }
+
+@keyframes sk-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 .tutorial-card {
   display: flex;
   overflow: hidden;
   cursor: pointer;
-  transition: all 0.3s;
+  transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+
+  &:hover {
+    transform: translateY(-3px);
+
+    .tutorial-cover img {
+      transform: scale(1.05);
+    }
+
+    .tutorial-body h3 {
+      color: var(--color-primary);
+    }
+  }
 }
 
 .tutorial-cover {
-  width: 160px;
+  position: relative;
+  width: 176px;
   flex-shrink: 0;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(6, 182, 212, 0.06));
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow: hidden;
+  background: var(--color-bg-elevated);
+  border-right: 1px solid var(--color-border);
 
-  .el-icon {
-    font-size: 56px;
-    color: rgba(59, 130, 246, 0.35);
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
   }
+}
+
+.tutorial-cover-badge {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(37, 99, 235, 0.16);
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
 }
 
 .tutorial-body {

@@ -29,6 +29,7 @@ class SystemConfig extends Model
         self::ensureGroup('navigation', '导航配置', 'Menu', '前台顶部导航、多级菜单与显示开关', 4);
         self::ensureGroup('login_auth', '登录方式', 'User', '前台登录方式、验证码与第三方登录参数', 5);
         self::ensureGroup('signin', '签到配置', 'Calendar', '前台每日签到与积分奖励配置', 6);
+        self::ensureGroup('storage', '对象存储', 'UploadFilled', '文件上传存储方式、腾讯云 COS 与文章随机封面背景图配置', 7);
 
         self::ensureConfigs([
             'home_banner_enabled' => [
@@ -294,6 +295,66 @@ class SystemConfig extends Model
                 'config_group' => 'signin',
                 'description' => '每日签到赠送积分',
                 'sort' => 1,
+            ],
+            'storage_driver' => [
+                'config_value' => 'local',
+                'config_type' => 'radio',
+                'config_group' => 'storage',
+                'description' => '存储方式',
+                'sort' => 1,
+                'extra' => json_encode([
+                    ['label' => '本地存储', 'value' => 'local'],
+                    ['label' => '腾讯云 COS', 'value' => 'cos'],
+                ], JSON_UNESCAPED_UNICODE),
+            ],
+            'cos_secret_id' => [
+                'config_value' => '',
+                'config_type' => 'password',
+                'config_group' => 'storage',
+                'description' => 'COS SecretId',
+                'sort' => 10,
+            ],
+            'cos_secret_key' => [
+                'config_value' => '',
+                'config_type' => 'password',
+                'config_group' => 'storage',
+                'description' => 'COS SecretKey',
+                'sort' => 11,
+            ],
+            'cos_region' => [
+                'config_value' => '',
+                'config_type' => 'string',
+                'config_group' => 'storage',
+                'description' => 'COS 所属地域 (Region)',
+                'sort' => 12,
+            ],
+            'cos_bucket' => [
+                'config_value' => '',
+                'config_type' => 'string',
+                'config_group' => 'storage',
+                'description' => 'COS 存储桶 (Bucket)',
+                'sort' => 13,
+            ],
+            'cos_domain' => [
+                'config_value' => '',
+                'config_type' => 'string',
+                'config_group' => 'storage',
+                'description' => '自定义访问域名 / CDN',
+                'sort' => 14,
+            ],
+            'cos_prefix' => [
+                'config_value' => 'uploads',
+                'config_type' => 'string',
+                'config_group' => 'storage',
+                'description' => 'COS 存储目录前缀',
+                'sort' => 15,
+            ],
+            'article_cover_backgrounds' => [
+                'config_value' => '',
+                'config_type' => 'textarea',
+                'config_group' => 'storage',
+                'description' => '文章随机封面背景图列表',
+                'sort' => 30,
             ],
         ]);
     }

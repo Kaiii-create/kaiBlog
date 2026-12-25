@@ -66,19 +66,54 @@ class AiService
 
     private static function callOpenAICompatible(string $url, string $apiKey, string $model, array $messages, int $maxTokens, float $temperature): array
     {
+        $headers = [
+            'Content-Type: application/json',
+            'Authorization: Bearer ' . $apiKey,
+        ];
+
         $postData = [
             'model' => $model,
             'messages' => $messages,
-            'max_tokens' => $maxTokens,
-            'temperature' => $temperature,
         ];
 
-        $response = self::curlJson($url, $postData, [
-            'Content-Type: application/json',
-            'Authorization: Bearer ' . $apiKey,
-        ]);
+        if ($maxTokens > 0) {
+            $postData['max_tokens'] = $maxTokens;
+        }
 
+        if (!self::shouldOmitTemperature($model)) {
+            $postData['temperature'] = $temperature;
+        }
+
+        $response = self::curlJson($url, $postData, $headers);
         $data = self::decodeJsonResponse($response['body'], 'API');
+
+        // 自动兼容不支持 temperature / max_tokens 的新模型或中转站
+        if ($response['http_code'] === 400 || isset($data['error_code'])) {
+            $errMsg = (string)($data['error']['message'] ?? $data['message'] ?? '');
+            $retryData = $postData;
+            $needRetry = false;
+
+            if (array_key_exists('temperature', $retryData) && stripos($errMsg, 'temperature') !== false) {
+                unset($retryData['temperature']);
+                $needRetry = true;
+            }
+
+            if (
+                array_key_exists('max_tokens', $retryData)
+                && stripos($errMsg, 'max_tokens') !== false
+                && stripos($errMsg, 'max_completion_tokens') !== false
+            ) {
+                $retryData['max_completion_tokens'] = $retryData['max_tokens'];
+                unset($retryData['max_tokens']);
+                $needRetry = true;
+            }
+
+            if ($needRetry) {
+                $response = self::curlJson($url, $retryData, $headers);
+                $data = self::decodeJsonResponse($response['body'], 'API');
+            }
+        }
+
         if ($response['http_code'] !== 200 || isset($data['error_code'])) {
             $errMsg = $data['error']['message'] ?? $data['message'] ?? '未知错误';
             throw new \Exception("API错误 (HTTP {$response['http_code']}): {$errMsg}");
@@ -94,6 +129,12 @@ class AiService
             'input_tokens' => $data['usage']['prompt_tokens'] ?? 0,
             'output_tokens' => $data['usage']['completion_tokens'] ?? 0,
         ];
+    }
+
+    private static function shouldOmitTemperature(string $model): bool
+    {
+        $m = strtolower(trim($model));
+        return (bool)preg_match('/(^|[\/:_ -])(gpt-5|o1|o3|o4)/', $m);
     }
 
     private static function callWenxin(string $apiKey, string $model, string $apiUrl, array $messages, int $maxTokens, float $temperature): array
@@ -351,50 +392,102 @@ class AiService
             'seo_description' => '',
         ];
 
-        $jsonStr = $content;
-        if (preg_match('/```(?:json)?\s*\n?(.*?)\n?```/s', $content, $matches)) {
-            $jsonStr = $matches[1];
+        $jsonStr = trim($content);
+        if (preg_match('/```(?:json)?\s*\n?([\s\S]*?)\n?```/s', $jsonStr, $matches)) {
+            $jsonStr = trim($matches[1]);
+        } else {
+            // 兼容开头写了 ```json 但末尾被截断没闭合的情况
+            $jsonStr = preg_replace('/^```(?:json)?\s*\n?/i', '', $jsonStr);
+            $jsonStr = preg_replace('/\n?```\s*$/', '', $jsonStr);
+            $jsonStr = trim($jsonStr);
         }
 
-        $jsonStr = trim($jsonStr);
         $parsed = json_decode($jsonStr, true);
         if (is_array($parsed)) {
-            return array_merge($default, $parsed);
+            return self::finalizeParsedArticle($default, $parsed);
         }
 
         $objectStr = self::extractJsonObject($jsonStr);
         if ($objectStr !== '') {
             $parsed = json_decode($objectStr, true);
             if (is_array($parsed)) {
-                return array_merge($default, $parsed);
+                return self::finalizeParsedArticle($default, $parsed);
             }
         }
 
         $recovered = self::recoverJsonFields($jsonStr);
-        if ($recovered !== []) {
-            $merged = array_merge($default, $recovered);
-            if ($merged['summary'] === '' && $merged['content'] !== '') {
-                $merged['summary'] = mb_substr(trim(strip_tags($merged['content'])), 0, 160);
-            }
-            if ($merged['seo_title'] === '' && $merged['title'] !== '') {
-                $merged['seo_title'] = $merged['title'];
-            }
-            if ($merged['seo_description'] === '' && $merged['summary'] !== '') {
-                $merged['seo_description'] = $merged['summary'];
-            }
-            if ($merged['content'] !== '') {
-                return $merged;
-            }
+        if ($recovered !== [] && !empty($recovered['content'])) {
+            return self::finalizeParsedArticle($default, $recovered);
         }
 
         if (preg_match('/"title"\s*:\s*"([^"]+)"/', $content, $matches)) {
-            $default['title'] = $matches[1];
+            $default['title'] = self::decodeJsonStringFragment($matches[1]);
         }
 
-        $default['content'] = self::markdownToHtml($content);
-        $default['summary'] = mb_substr(strip_tags($default['content']), 0, 160);
+        $fallbackBody = self::normalizeBodyContent($jsonStr);
+        $default['content'] = self::ensureHtmlContent($fallbackBody);
+        $default['summary'] = mb_substr(trim(strip_tags($default['content'])), 0, 160);
 
         return $default;
+    }
+
+    private static function finalizeParsedArticle(array $default, array $parsed): array
+    {
+        $merged = array_merge($default, $parsed);
+
+        if (isset($merged['tags']) && is_array($merged['tags'])) {
+            $merged['tags'] = implode(',', array_filter(array_map('trim', $merged['tags'])));
+        }
+
+        foreach (['title', 'summary', 'tags', 'seo_title', 'seo_keywords', 'seo_description'] as $key) {
+            if (isset($merged[$key]) && is_string($merged[$key])) {
+                $merged[$key] = trim(str_replace(['\\n', '\\r'], ' ', $merged[$key]));
+            }
+        }
+
+        $body = self::normalizeBodyContent((string)($merged['content'] ?? ''));
+        $merged['content'] = self::ensureHtmlContent($body);
+
+        if (trim((string)$merged['summary']) === '' && $merged['content'] !== '') {
+            $merged['summary'] = mb_substr(trim(strip_tags($merged['content'])), 0, 160);
+        }
+        if (trim((string)$merged['seo_title']) === '' && trim((string)$merged['title']) !== '') {
+            $merged['seo_title'] = $merged['title'];
+        }
+        if (trim((string)$merged['seo_description']) === '' && trim((string)$merged['summary']) !== '') {
+            $merged['seo_description'] = $merged['summary'];
+        }
+
+        return $merged;
+    }
+
+    private static function normalizeBodyContent(string $body): string
+    {
+        $body = trim($body);
+        if ($body === '') {
+            return '';
+        }
+
+        // 还原字面量 \n / \r\n / \t（避免文章正文里直接渲染出 "\n" 字符）
+        $body = str_replace(["\\r\\n", "\\n", "\\r", "\\t"], ["\n", "\n", '', '    '], $body);
+        $body = str_replace(['\\"', "\\'"], ['"', "'"], $body);
+        $body = preg_replace('/\r\n|\r/', "\n", $body);
+
+        return trim($body);
+    }
+
+    private static function ensureHtmlContent(string $body): string
+    {
+        if ($body === '') {
+            return '';
+        }
+
+        // 如果已经是结构化 HTML，直接清理多余的纯文本换行并返回
+        if (preg_match('/<(p|h[1-6]|div|section|article|ul|ol|pre|table)\b/i', $body)) {
+            return $body;
+        }
+
+        return self::markdownToHtml($body);
     }
 
     private static function markdownToHtml(string $md): string
@@ -407,9 +500,9 @@ class AiService
         $md = preg_replace('/\*\*(.+?)\*\*/', '<strong>$1</strong>', $md);
         $md = preg_replace('/\*(.+?)\*/', '<em>$1</em>', $md);
         $md = preg_replace('/^\- (.+)$/m', '<li>$1</li>', $md);
-        $md = preg_replace('/\n\n/', '</p><p>', $md);
+        $md = preg_replace('/\n{2,}/', '</p><p>', $md);
         $md = '<p>' . $md . '</p>';
-        return str_replace('<p></p>', '', $md);
+        return str_replace(['<p></p>', '<p><h', '</h1></p>', '</h2></p>', '</h3></p>'], ['', '<h', '</h1>', '</h2>', '</h3>'], $md);
     }
 
     private static function extractJsonObject(string $content): string
@@ -454,13 +547,24 @@ class AiService
 
     private static function extractContentField(string $content): ?string
     {
-        if (!preg_match('/"content"\s*:\s*"([\s\S]*?)"\s*,\s*"(summary|tags|seo_title|seo_keywords|seo_description)"\s*:/u', $content, $matches)) {
-            if (!preg_match('/"content"\s*:\s*"([\s\S]*?)"\s*}\s*$/u', $content, $matches)) {
-                return null;
+        if (preg_match('/"content"\s*:\s*"([\s\S]*?)"\s*,\s*"[a-zA-Z0-9_]+"\s*:/u', $content, $matches)) {
+            return self::decodeJsonStringFragment($matches[1]);
+        }
+
+        if (preg_match('/"content"\s*:\s*"([\s\S]*?)"\s*}\s*$/u', $content, $matches)) {
+            return self::decodeJsonStringFragment($matches[1]);
+        }
+
+        // 兼容输出被 max_tokens 截断导致 JSON 末尾未闭合的情况，避免原始 JSON 壳子漏进正文
+        if (preg_match('/"content"\s*:\s*"([\s\S]+)$/u', $content, $matches)) {
+            $raw = rtrim($matches[1]);
+            $raw = preg_replace('/["}\s,]+$/', '', $raw);
+            if ($raw !== '') {
+                return self::decodeJsonStringFragment($raw);
             }
         }
 
-        return self::decodeJsonStringFragment($matches[1]);
+        return null;
     }
 
     private static function decodeJsonStringFragment(string $value): string
@@ -470,7 +574,20 @@ class AiService
             return $decoded;
         }
 
-        return stripcslashes($value);
+        // 安全还原常见 JSON 转义与 \uXXXX，避免 stripcslashes 破坏 UTF-8 中文
+        $value = preg_replace_callback('/\\\\u([0-9a-fA-F]{4})/', function ($m) {
+            return mb_convert_encoding(pack('H*', $m[1]), 'UTF-8', 'UCS-2BE');
+        }, $value);
+
+        return strtr($value, [
+            '\\r\\n' => "\n",
+            '\\n' => "\n",
+            '\\r' => '',
+            '\\t' => "\t",
+            '\\"' => '"',
+            '\\/' => '/',
+            '\\\\' => '\\',
+        ]);
     }
 
     private static function buildWenxinTokenCacheKey(string $clientId): string

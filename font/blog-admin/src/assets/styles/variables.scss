@@ -1,2 +1,37 @@
-// blog-admin 复用前台变量，后台使用相同的色彩体系
-@forward '../../../../blog-web/src/assets/styles/variables.scss' show $color-primary, $color-primary-light, $color-primary-dark, $color-secondary, $color-accent, $color-bg, $color-bg-light, $color-bg-card, $color-text, $color-text-secondary, $color-text-muted, $color-border, $color-border-hover, $color-success, $color-warning, $color-danger, $color-info, $gradient-primary, $gradient-hero, $gradient-button, $gradient-card, $glass-bg, $glass-border, $radius-sm, $radius-md, $radius-lg, $radius-xl, $radius-full, $shadow-sm, $shadow-md, $shadow-lg, $shadow-glow, $space-xs, $space-sm, $space-md, $space-lg, $space-xl, $space-2xl, $space-3xl;
+// ==========================================
+// blog-admin Azure Editorial 设计变量（与前台同源）
+// ==========================================
+$color-primary: #2563eb;
+$color-primary-light: #3b82f6;
+$color-primary-dark: #1d4ed8;
+$color-secondary: #0ea5e9;
+$color-accent: #0284c7;
+
+$color-bg: #f5f8fd;
+$color-bg-light: #edf4ff;
+$color-bg-card: #ffffff;
+$color-text: #0f172a;
+$color-text-secondary: #475569;
+$color-text-muted: #64748b;
+$color-border: #e2ebf8;
+$color-border-hover: #93c5fd;
+
+$color-success: #10b981;
+$color-warning: #f59e0b;
+$color-danger: #ef4444;
+$color-info: #0ea5e9;
+
+$gradient-primary: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+$gradient-button: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+
+$radius-sm: 8px;
+$radius-md: 10px;
+$radius-lg: 14px;
+$radius-xl: 18px;
+$radius-full: 9999px;
+
+$space-xs: 4px;
+$space-sm: 8px;
+$space-md: 16px;
+$space-lg: 24px;
+$space-xl: 32px;

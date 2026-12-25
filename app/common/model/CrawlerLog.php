@@ -10,22 +10,31 @@ class CrawlerLog extends Model
     protected $createTime = 'created_at';
     protected $updateTime = false;
 
-    // 爬虫类型映射
+    // 爬虫类型映射（覆盖主流搜索引擎与常见 AI 爬虫）
     protected static $botPatterns = [
-        'google'     => ['Googlebot', 'Google-InspectionTool', 'Google-Site-Verification'],
-        'baidu'      => ['Baiduspider', 'Baiduspider-render', 'Baiduspider-image', 'Baiduspider-video', 'Baiduspider-news'],
+        'baidu'      => ['Baiduspider', 'Baiduspider-render', 'Baiduspider-image', 'Baiduspider-video', 'Baiduspider-news', 'Baidu-YunGuanCe'],
+        'google'     => ['Googlebot', 'Google-Agent', 'Google-InspectionTool', 'Google-Site-Verification', 'GoogleOther', 'Google-Extended', 'Mediapartners-Google', 'AdsBot-Google'],
         'bing'       => ['Bingbot', 'BingPreview', 'msnbot', 'AdIdxBot'],
-        'yandex'     => ['YandexBot', 'YandexMobileBot', 'YandexMetrika'],
+        'yisou'      => ['YisouSpider'],
         'sogou'      => ['Sogou', 'SogouPicSpider', 'SogouNewsSpider', 'SogouPushSpider'],
-        'bytespider' => ['Bytespider'],
-        'duckduckgo' => ['DuckDuckBot'],
+        '360'        => ['360Spider', 'HaosouSpider'],
+        'bytespider' => ['Bytespider', 'ByteDance'],
+        'petalbot'   => ['PetalBot'],
+        'claude'     => ['ClaudeBot', 'Claude-Web', 'anthropic-ai'],
+        'openai'     => ['GPTBot', 'ChatGPT-User', 'OAI-SearchBot'],
+        'amazon'     => ['Amazonbot'],
+        'grok'       => ['GrokBot', 'xAI-Grok'],
+        'ccbot'      => ['CCBot'],
         'apple'      => ['Applebot'],
+        'yandex'     => ['YandexBot', 'YandexMobileBot', 'YandexMetrika'],
+        'duckduckgo' => ['DuckDuckBot'],
         'yahoo'      => ['Slurp'],
         'semrush'    => ['SemrushBot', 'SemrushBot-SA'],
         'ahrefs'     => ['AhrefsBot'],
         'mj12bot'    => ['MJ12bot'],
         'dotbot'     => ['DotBot'],
-        'petalbot'   => ['PetalBot'],
+        'meta'       => ['Meta-ExternalAgent', 'facebookexternalhit'],
+        'perplexity' => ['PerplexityBot'],
     ];
 
     /**
@@ -54,6 +63,13 @@ class CrawlerLog extends Model
     public static function isCrawler(string $userAgent): bool
     {
         if (empty($userAgent)) return false;
+        foreach (self::$botPatterns as $patterns) {
+            foreach ($patterns as $pattern) {
+                if (stripos($userAgent, $pattern) !== false) {
+                    return true;
+                }
+            }
+        }
         $ua = strtolower($userAgent);
         $keywords = ['bot', 'spider', 'crawl', 'slurp', 'mediapartners', 'feedfetcher', 'archive'];
         foreach ($keywords as $kw) {

@@ -758,9 +758,9 @@ function commentStatusLabel(status) {
   margin-bottom: 24px;
 
   :deep(.el-textarea__inner) {
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--input-bg);
     border: 1px solid var(--color-border);
-    border-radius: 10px;
+    border-radius: 12px;
     box-shadow: none;
     color: var(--color-text);
 
@@ -885,7 +885,7 @@ function commentStatusLabel(status) {
   padding: 14px 16px;
   border: 1px solid var(--color-border);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--color-bg);
 }
 
 .reply-header {

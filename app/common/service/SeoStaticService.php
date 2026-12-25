@@ -75,8 +75,16 @@ class SeoStaticService
 
         $txt = "User-agent: *\n";
         $txt .= "Allow: /\n";
+        $txt .= "Allow: /api/articles\n";
+        $txt .= "Allow: /api/tutorials\n";
+        $txt .= "Allow: /api/categories\n";
+        $txt .= "Allow: /api/home\n";
+        $txt .= "Allow: /api/config\n";
+        $txt .= "Allow: /api/seo\n";
         $txt .= "Disallow: /admin/\n";
-        $txt .= "Disallow: /api/\n";
+        $txt .= "Disallow: /kaiii/\n";
+        $txt .= "Disallow: /api/auth/\n";
+        $txt .= "Disallow: /api/user/\n";
         $txt .= "Disallow: /runtime/\n";
         $txt .= "Disallow: /vendor/\n";
         $txt .= "Disallow: /think/\n";

@@ -75,6 +75,9 @@
               <div class="file-meta">
                 <div class="file-name" :title="row.original_name">{{ row.original_name }}</div>
                 <div class="file-sub">
+                  <el-tag size="small" effect="plain" :type="row.storage === 'cos' ? 'success' : 'info'">
+                    {{ row.storage === 'cos' ? 'COS' : '本地' }}
+                  </el-tag>
                   <el-tag size="small" effect="plain" :type="fileTagType(row.mime_type)">
                     {{ fileTypeLabel(row.mime_type) }}
                   </el-tag>

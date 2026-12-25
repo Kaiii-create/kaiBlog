@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 440" fill="none">
+  <defs>
+    <linearGradient id="trb" x1="0" y1="0" x2="360" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0F7FF"/>
+      <stop offset="55%" stop-color="#E0EEFF"/>
+      <stop offset="100%" stop-color="#C7DFFE"/>
+    </linearGradient>
+    <radialGradient id="trg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(180 195) scale(165)">
+      <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="layerTop" x1="90" y1="110" x2="270" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#BAE6FD"/>
+    </linearGradient>
+    <linearGradient id="layerMid" x1="90" y1="180" x2="270" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+  <rect width="360" height="440" fill="url(#trb)"/>
+  <rect width="360" height="440" fill="url(#trg)"/>
+  <!-- Orbit rings -->
+  <ellipse cx="180" cy="210" rx="135" ry="54" transform="rotate(-12 180 210)" stroke="#2563EB" stroke-opacity="0.18" stroke-width="1.5"/>
+  <!-- Bottom isometric diamond -->
+  <path d="M180 226 L268 270 L180 314 L92 270 Z" fill="#1D4ED8" fill-opacity="0.82"/>
+  <!-- Middle isometric diamond -->
+  <path d="M180 176 L268 220 L180 264 L92 220 Z" fill="url(#layerMid)"/>
+  <!-- Top isometric diamond -->
+  <path d="M180 126 L268 170 L180 214 L92 170 Z" fill="url(#layerTop)" stroke="#FFFFFF" stroke-width="2"/>
+  <!-- Accent nodes -->
+  <circle cx="180" cy="170" r="14" fill="#2563EB"/>
+  <circle cx="180" cy="170" r="6" fill="#FFFFFF"/>
+  <circle cx="272" cy="126" r="14" fill="#FFFFFF" fill-opacity="0.8" stroke="#38BDF8" stroke-width="1.5"/>
+  <circle cx="88" cy="296" r="10" fill="#2563EB" fill-opacity="0.22"/>
+</svg>

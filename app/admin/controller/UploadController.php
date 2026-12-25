@@ -4,6 +4,7 @@ namespace app\admin\controller;
 use app\BaseController;
 use app\common\trait_\ApiResponse;
 use app\common\model\UploadFile;
+use app\common\service\StorageService;
 
 class UploadController extends BaseController
 {
@@ -94,30 +95,22 @@ class UploadController extends BaseController
         $fileSize = $file->getSize();
 
         try {
-            $savePath = app()->getRootPath() . 'public/uploads/' . date('Ym') . '/';
-            if (!is_dir($savePath)) {
-                mkdir($savePath, 0755, true);
-            }
-
-            $saveName = date('YmdHis') . '_' . mt_rand(1000, 9999) . '.' . $ext;
-            $file->move($savePath, $saveName);
-
-            $fileUrl = '/uploads/' . date('Ym') . '/' . $saveName;
+            $stored = StorageService::uploadUploadedFile($file, $ext, (string)$originalMime);
 
             $record = UploadFile::create([
                 'admin_id' => $this->request->admin_id,
                 'original_name' => $originalName,
-                'file_name' => $saveName,
-                'file_path' => date('Ym') . '/' . $saveName,
-                'file_url' => $fileUrl,
+                'file_name' => $stored['file_name'],
+                'file_path' => $stored['file_path'],
+                'file_url' => $stored['file_url'],
                 'file_size' => $fileSize,
                 'mime_type' => $originalMime,
                 'extension' => $ext,
-                'storage' => 'local',
+                'storage' => $stored['storage'],
             ]);
 
             return $this->success($record, '上传成功');
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return $this->error('上传失败：' . $e->getMessage());
         }
     }
@@ -127,8 +120,7 @@ class UploadController extends BaseController
         $file = UploadFile::find($id);
         if (!$file) return $this->error('文件不存在', 404);
 
-        $fullPath = app()->getRootPath() . 'public/uploads/' . $file->file_path;
-        if (file_exists($fullPath)) unlink($fullPath);
+        StorageService::delete((string)($file->storage ?: 'local'), (string)$file->file_path);
 
         $file->delete();
         return $this->success(null, '删除成功');

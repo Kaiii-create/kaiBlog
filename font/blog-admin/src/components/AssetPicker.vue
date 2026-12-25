@@ -35,9 +35,9 @@
         </div>
 
         <div class="asset-actions">
-          <el-button type="primary" @click="openLibrary">从附件库选择</el-button>
-          <el-button plain :loading="uploading" @click="triggerUpload">重新上传</el-button>
-          <el-button v-if="modelValue" plain type="danger" @click="clearValue">清空</el-button>
+          <el-button type="primary" size="small" @click="openLibrary">附件库</el-button>
+          <el-button plain size="small" :loading="uploading" @click="triggerUpload">上传</el-button>
+          <el-button v-if="modelValue" link type="danger" size="small" @click="clearValue">清空</el-button>
         </div>
       </div>
     </div>
@@ -295,69 +295,80 @@ async function onFileSelected(event) {
 
 <style scoped lang="scss">
 .asset-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  width: 100%;
 }
 
 .asset-preview {
   display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 10px;
+  background: var(--color-bg-soft);
+  transition: border-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--color-border);
+  }
 }
 
 .asset-thumb {
-  width: 220px;
-  min-height: 160px;
-  border: 1px solid var(--el-border-color);
-  border-radius: 16px;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
   overflow: hidden;
-  background: var(--el-fill-color-blank);
+  background: var(--color-bg-card);
 }
 
 .asset-thumb__image {
   width: 100%;
-  height: 160px;
+  height: 100%;
   display: flex;
 }
 
 .asset-thumb__file,
 .asset-thumb__empty {
   width: 100%;
-  height: 160px;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  color: var(--el-text-color-secondary);
-  background: var(--el-fill-color-light);
+  gap: 2px;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  background: var(--color-bg-card);
 }
 
 .asset-thumb__file :deep(.el-icon),
 .asset-thumb__empty :deep(.el-icon) {
-  font-size: 28px;
+  font-size: 18px;
 }
 
 .asset-meta {
-  min-width: 280px;
+  min-width: 0;
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 8px;
 }
 
 .asset-path {
-  min-height: 22px;
-  color: var(--el-text-color-regular);
-  word-break: break-all;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .asset-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 475" fill="none">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="800" y2="475" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7FAFF"/>
+      <stop offset="52%" stop-color="#E7F1FF"/>
+      <stop offset="100%" stop-color="#DBEAFE"/>
+    </linearGradient>
+    <linearGradient id="wave3a" x1="80" y1="60" x2="720" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.34"/>
+      <stop offset="50%" stop-color="#0EA5E9" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.7"/>
+    </linearGradient>
+    <linearGradient id="wave3b" x1="0" y1="220" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.12"/>
+    </linearGradient>
+    <radialGradient id="glow3" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(610 110) rotate(130) scale(340 240)">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="475" fill="url(#bg3)"/>
+  <rect width="800" height="475" fill="url(#glow3)"/>
+  <path d="M-40 315 C120 220 260 390 440 280 C610 175 700 250 840 165 L840 500 L-40 500 Z" fill="url(#wave3a)"/>
+  <path d="M-40 375 C170 295 310 435 520 335 C680 260 760 320 840 270 L840 500 L-40 500 Z" fill="url(#wave3b)"/>
+  <path d="M-20 265 C150 180 280 330 470 220 C620 135 720 190 830 120" stroke="#2563EB" stroke-opacity="0.24" stroke-width="2"/>
+  <path d="M-20 290 C160 205 290 355 480 245 C630 160 730 215 830 145" stroke="#0EA5E9" stroke-opacity="0.2" stroke-width="1.5"/>
+  <circle cx="575" cy="145" r="76" fill="#FFFFFF" fill-opacity="0.48" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1.5"/>
+  <circle cx="215" cy="128" r="38" fill="#2563EB" fill-opacity="0.09" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="1.5"/>
+</svg>

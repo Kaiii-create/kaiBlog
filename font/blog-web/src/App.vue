@@ -1,21 +1,5 @@
 <template>
-  <div v-if="!configReady" class="site-boot">
-    <div class="boot-card">
-      <div class="boot-mark" :class="{ 'has-logo': !!siteLogo }">
-        <img v-if="siteLogo" :src="siteLogo" :alt="siteName" class="boot-logo" />
-        <span v-else>K</span>
-      </div>
-      <div class="boot-copy">
-        <strong>正在加载站点配置</strong>
-        <span>请稍候，马上进入 KaiBlog</span>
-      </div>
-      <div class="boot-progress">
-        <span></span>
-      </div>
-    </div>
-  </div>
-
-  <div v-else-if="isSiteClosed" class="site-maintenance">
+  <div v-if="isSiteClosed" class="site-maintenance">
     <div class="maintenance-card">
       <div class="boot-mark maintenance-mark" :class="{ 'has-logo': !!siteLogo }">
         <img v-if="siteLogo" :src="siteLogo" :alt="siteName" class="boot-logo" />
@@ -28,10 +12,10 @@
   </div>
   <template v-else>
     <div class="site-ambient" aria-hidden="true">
-      <span class="ambient-orb orb-a"></span>
-      <span class="ambient-orb orb-b"></span>
-      <span class="ambient-orb orb-c"></span>
-      <span class="ambient-ring"></span>
+      <span class="ambient-wash"></span>
+      <span class="ambient-orb ambient-orb-1"></span>
+      <span class="ambient-orb ambient-orb-2"></span>
+      <span class="ambient-grid"></span>
     </div>
     <router-view />
   </template>
@@ -51,7 +35,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAppStore } from './stores/app'
 import { useUserStore } from './stores/user'
@@ -60,11 +44,10 @@ import { resolveAssetUrl, userApi, webApi } from './api'
 const route = useRoute()
 const appStore = useAppStore()
 const userStore = useUserStore()
-const configReady = ref(!!appStore.siteConfig)
 
 const isSiteClosed = computed(() => appStore.siteConfig && appStore.site.status === false)
 const siteName = computed(() => appStore.site.name || 'KaiBlog')
-const siteLogo = computed(() => appStore.site.logo ? resolveAssetUrl(appStore.site.logo) : '')
+const siteLogo = computed(() => (appStore.site.logo ? resolveAssetUrl(appStore.site.logo) : ''))
 const siteFavicon = computed(() => appStore.site.favicon || '')
 const themeRevealStyle = computed(() => ({
   '--theme-origin-x': `${appStore.themeTransition.x}px`,
@@ -109,11 +92,7 @@ function applySeoMeta(payload = {}) {
 function applyFavicon(url = '') {
   const rawHref = url ? resolveAssetUrl(url) : '/favicon.svg'
   const href = rawHref ? `${rawHref}${rawHref.includes('?') ? '&' : '?'}v=${Date.now()}` : '/favicon.svg'
-  const selectors = [
-    'link[rel="icon"]',
-    'link[rel="shortcut icon"]',
-    'link[rel="apple-touch-icon"]',
-  ]
+  const selectors = ['link[rel="icon"]', 'link[rel="shortcut icon"]', 'link[rel="apple-touch-icon"]']
 
   selectors.forEach((selector) => {
     let link = document.head.querySelector(selector)
@@ -170,37 +149,31 @@ async function refreshPageSeo() {
   applySeoMeta({ title: appStore.resolveSiteTitle(pageTitle) })
 }
 
-onMounted(async () => {
-  if (configReady.value) {
-    applyFavicon(siteFavicon.value)
-    refreshPageSeo()
-  }
-
-  const configTask = appStore.fetchConfig()
-  if (!configReady.value) {
-    await configTask
-    configReady.value = true
-  } else {
-    configTask.catch(() => null)
-  }
-
+onMounted(() => {
   applyFavicon(siteFavicon.value)
+  refreshPageSeo()
+
+  // 并行拉取站点配置，不阻塞首屏路由渲染
+  appStore
+    .fetchConfig()
+    .then(() => {
+      applyFavicon(siteFavicon.value)
+      refreshPageSeo()
+    })
+    .catch(() => null)
 
   if (userStore.isLoggedIn && !userStore.userInfo?.id) {
-    try {
-      const res = await userApi.getUserInfo()
-      if (res.code === 0 && res.data) {
-        userStore.setUserInfo(res.data)
-      }
-    } catch (_) {
-      userStore.logout()
-    }
+    userApi
+      .getUserInfo()
+      .then((res) => {
+        if (res.code === 0 && res.data) {
+          userStore.setUserInfo(res.data)
+        }
+      })
+      .catch(() => {
+        userStore.logout()
+      })
   }
-
-  refreshPageSeo()
-})
-
-onBeforeUnmount(() => {
 })
 
 watch(
@@ -210,23 +183,16 @@ watch(
   }
 )
 
-watch(siteFavicon, (value) => {
-  applyFavicon(value)
-}, { immediate: true })
+watch(
+  siteFavicon,
+  (value) => {
+    applyFavicon(value)
+  },
+  { immediate: true }
+)
 </script>
 
 <style scoped lang="scss">
-.site-boot {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background:
-    radial-gradient(circle at top, rgba(47, 107, 255, 0.12), transparent 30%),
-    var(--color-bg);
-}
-
 .site-ambient {
   position: fixed;
   inset: 0;
@@ -235,143 +201,76 @@ watch(siteFavicon, (value) => {
   z-index: 0;
 }
 
-.site-ambient::after {
-  content: '';
+.ambient-wash {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(
-      220px circle at var(--pointer-x, 50vw) var(--pointer-y, 30vh),
-      rgba(48, 160, 255, 0.07) 0%,
-      rgba(48, 160, 255, 0.035) 28%,
-      rgba(48, 160, 255, 0) 72%
-    );
-  opacity: 0.92;
-  transition: opacity 0.2s ease;
+    radial-gradient(68% 52% at 14% 0%, rgba(37, 99, 235, 0.13) 0%, transparent 66%),
+    radial-gradient(54% 46% at 88% 2%, rgba(14, 165, 233, 0.12) 0%, transparent 62%),
+    linear-gradient(180deg, rgba(235, 244, 255, 0.65) 0%, transparent 38%);
 }
 
-.ambient-orb,
-.ambient-ring {
-  position: absolute;
-  border-radius: 50%;
-  will-change: transform, opacity;
+:global([data-theme="dark"]) .ambient-wash {
+  background:
+    radial-gradient(64% 48% at 14% 0%, rgba(59, 130, 246, 0.18) 0%, transparent 66%),
+    radial-gradient(50% 42% at 88% 4%, rgba(14, 165, 233, 0.14) 0%, transparent 60%);
 }
 
 .ambient-orb {
-  filter: blur(80px);
-  opacity: 0.18;
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  will-change: transform;
+  opacity: 0.45;
 }
 
-.orb-a {
-  width: 360px;
-  height: 360px;
-  top: 10vh;
-  left: -120px;
-  background: rgba(47, 107, 255, 0.18);
-  animation: ambient-float-a 16s ease-in-out infinite;
+.ambient-orb-1 {
+  width: 460px;
+  height: 460px;
+  top: -180px;
+  left: -100px;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.24) 0%, rgba(14, 165, 233, 0.04) 70%, transparent 100%);
+  animation: orb-drift-a 16s ease-in-out infinite;
 }
 
-.orb-b {
-  width: 320px;
-  height: 320px;
-  right: -100px;
-  top: 28vh;
-  background: rgba(76, 201, 240, 0.15);
-  animation: ambient-float-b 18s ease-in-out infinite;
+.ambient-orb-2 {
+  width: 420px;
+  height: 420px;
+  top: -120px;
+  right: -90px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, rgba(37, 99, 235, 0.04) 70%, transparent 100%);
+  animation: orb-drift-b 18s ease-in-out infinite;
 }
 
-.orb-c {
-  width: 280px;
-  height: 280px;
-  left: 42%;
-  bottom: -120px;
-  background: rgba(59, 130, 246, 0.14);
-  animation: ambient-float-c 20s ease-in-out infinite;
+.ambient-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(37, 99, 235, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37, 99, 235, 0.045) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse 80% 52% at 50% 0%, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.12) 55%, transparent 85%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 52% at 50% 0%, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.12) 55%, transparent 85%);
 }
 
-.ambient-ring {
-  width: 84px;
-  height: 84px;
-  left: 52%;
-  top: 34%;
-  border: 1px solid rgba(96, 196, 255, 0.24);
-  box-shadow: 0 0 0 10px rgba(48, 160, 255, 0.04), 0 0 28px rgba(48, 160, 255, 0.12);
-  animation: ambient-ring-pulse 4.8s ease-in-out infinite;
+@keyframes orb-drift-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(32px, 18px, 0);
+  }
 }
 
-.boot-card {
-  width: min(420px, 100%);
-  padding: 34px 30px 28px;
-  border-radius: 28px;
-  border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-bg-card) 94%, #fff 6%);
-  box-shadow: 0 28px 70px rgba(15, 23, 42, 0.12);
-}
-
-.boot-mark {
-  width: 60px;
-  height: 60px;
-  margin: 0 auto 18px;
-  border-radius: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 28px;
-  font-weight: 800;
-  background: linear-gradient(135deg, #4da8ff 0%, #2f6bff 100%);
-  box-shadow: 0 18px 40px rgba(47, 107, 255, 0.22);
-  overflow: hidden;
-}
-
-.boot-mark.has-logo {
-  padding: 0;
-  background: color-mix(in srgb, var(--color-bg-card) 96%, #fff 4%);
-}
-
-.boot-logo {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.maintenance-mark {
-  margin-bottom: 16px;
-}
-
-.boot-copy {
-  text-align: center;
-}
-
-.boot-copy strong {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 20px;
-  color: var(--color-text);
-}
-
-.boot-copy span {
-  display: block;
-  font-size: 14px;
-  color: var(--color-text-secondary);
-}
-
-.boot-progress {
-  height: 6px;
-  margin-top: 24px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--color-bg-muted) 84%, transparent);
-}
-
-.boot-progress span {
-  display: block;
-  width: 40%;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #4da8ff 0%, #2f6bff 100%);
-  animation: boot-progress 1.15s ease-in-out infinite;
+@keyframes orb-drift-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-28px, 22px, 0);
+  }
 }
 
 .site-maintenance {
@@ -381,7 +280,7 @@ watch(siteFavicon, (value) => {
   justify-content: center;
   padding: 24px;
   background:
-    radial-gradient(circle at top, rgba(47, 107, 255, 0.12), transparent 30%),
+    radial-gradient(circle at top, rgba(37, 99, 235, 0.12), transparent 34%),
     var(--color-bg);
 }
 
@@ -391,22 +290,52 @@ watch(siteFavicon, (value) => {
   text-align: center;
   border-radius: 28px;
   border: 1px solid var(--color-border);
-  background: color-mix(in srgb, var(--color-bg-card) 94%, #fff 6%);
-  box-shadow: 0 28px 70px rgba(15, 23, 42, 0.12);
+  background: var(--color-bg-card);
+  box-shadow: var(--shadow-lg);
+}
+
+.boot-mark {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 16px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 26px;
+  font-weight: 800;
+  background: var(--gradient-primary);
+  box-shadow: 0 14px 32px rgba(37, 99, 235, 0.24);
+  overflow: hidden;
+}
+
+.boot-mark.has-logo {
+  padding: 0;
+  background: #ffffff;
+  border: 1px solid var(--color-border);
+}
+
+.boot-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .maintenance-kicker {
   margin-bottom: 10px;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  color: var(--color-primary-light);
+  color: var(--color-primary);
   font-size: 12px;
+  font-weight: 700;
 }
 
 .maintenance-card h1 {
   margin-bottom: 14px;
-  font-size: 40px;
-  line-height: 1.1;
+  font-size: 36px;
+  line-height: 1.15;
   color: var(--color-text);
 }
 
@@ -414,71 +343,5 @@ watch(siteFavicon, (value) => {
   font-size: 16px;
   line-height: 1.8;
   color: var(--color-text-secondary);
-}
-
-@keyframes ambient-float-a {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.14;
-  }
-  50% {
-    transform: translate3d(28px, -18px, 0) scale(1.06);
-    opacity: 0.24;
-  }
-}
-
-@keyframes ambient-float-b {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.12;
-  }
-  50% {
-    transform: translate3d(-24px, 16px, 0) scale(1.05);
-    opacity: 0.2;
-  }
-}
-
-@keyframes ambient-float-c {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.1;
-  }
-  50% {
-    transform: translate3d(14px, -22px, 0) scale(1.08);
-    opacity: 0.18;
-  }
-}
-
-@keyframes ambient-ring-pulse {
-  0%,
-  100% {
-    transform: scale(0.94);
-    opacity: 0.34;
-  }
-  50% {
-    transform: scale(1.08);
-    opacity: 0.7;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ambient-orb,
-  .ambient-ring,
-  .site-ambient::after {
-    animation: none !important;
-  }
-}
-
-@keyframes boot-progress {
-  0% {
-    transform: translateX(-120%);
-  }
-
-  100% {
-    transform: translateX(280%);
-  }
 }
 </style>

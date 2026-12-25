@@ -196,7 +196,7 @@ class AiTaskController extends BaseController
         $data['schedule_name'] = $task->schedule->name ?? '';
         $data['channel_name'] = $task->channel->name ?? '';
         $data['category_name'] = $task->category->name ?? '';
-        $data['article_url'] = $task->article_id ? ('/article/' . $task->article_id) : '';
+        $data['article_url'] = $task->article_id ? ('/articles/' . $task->article_id) : '';
 
         if (!$withContent) {
             unset($data['content'], $data['markdown'], $data['prompt']);

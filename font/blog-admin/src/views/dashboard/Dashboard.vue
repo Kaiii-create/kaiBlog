@@ -1,86 +1,154 @@
 <template>
   <div class="dashboard-page">
-    <el-card shadow="never" class="welcome-card">
-      <div class="welcome-main">
-        <div>
-          <div class="welcome-kicker">控制台</div>
-          <h1 class="welcome-title">欢迎回来，{{ adminStore.nickname || '管理员' }}</h1>
-          <p class="welcome-subtitle">今天是 {{ currentDate }}，当前时间 {{ currentTime }}</p>
+    <!-- 顶部欢迎与高频操作栏 -->
+    <section class="hero-bar">
+      <div class="hero-copy">
+        <div class="hero-kicker">
+          <span class="status-dot" />
+          <span>运行正常 · {{ currentDate }} {{ currentTime }}</span>
         </div>
-
-        <div class="welcome-meta">
-          <div class="meta-item">
-            <span class="meta-label">系统状态</span>
-            <span class="meta-value status-ok">正常运行</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">管理员数量</span>
-            <span class="meta-value">{{ dashboard.admin_count || 0 }}</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">栏目数量</span>
-            <span class="meta-value">{{ dashboard.category_count || 0 }}</span>
-          </div>
-        </div>
+        <h1 class="hero-title">欢迎回来，{{ adminStore.nickname || '管理员' }}</h1>
       </div>
-    </el-card>
 
-    <div class="stat-grid">
-      <el-card
+      <div class="hero-actions">
+        <el-button type="primary" @click="router.push('/articles/create')">
+          <el-icon><EditPen /></el-icon>
+          发布文章
+        </el-button>
+        <el-button @click="router.push('/tutorials/create')">
+          <el-icon><Notebook /></el-icon>
+          新建教程
+        </el-button>
+        <el-button @click="router.push('/ai/tasks')">
+          <el-icon><MagicStick /></el-icon>
+          AI 任务
+        </el-button>
+        <el-button @click="router.push('/settings')">
+          <el-icon><Setting /></el-icon>
+          系统配置
+        </el-button>
+      </div>
+    </section>
+
+    <!-- 核心 KPI 指标卡（可点击直达对应管理页） -->
+    <section class="kpi-grid">
+      <button
         v-for="item in primaryStats"
         :key="item.label"
-        shadow="never"
-        class="stat-card"
+        type="button"
+        class="kpi-card"
+        @click="router.push(item.to)"
       >
-        <div class="stat-head">
-          <div class="stat-icon" :style="{ background: item.bgColor, color: item.color }">
-            <el-icon :size="20"><component :is="item.icon" /></el-icon>
-          </div>
-          <span class="stat-label">{{ item.label }}</span>
+        <div class="kpi-top">
+          <span class="kpi-label">{{ item.label }}</span>
+          <span class="kpi-icon" :style="{ background: item.bgColor, color: item.color }">
+            <el-icon :size="18"><component :is="item.icon" /></el-icon>
+          </span>
         </div>
-        <div class="stat-value">{{ item.value }}</div>
-      </el-card>
-    </div>
+        <div class="kpi-value">{{ item.value }}</div>
+        <div class="kpi-foot">{{ item.hint }}</div>
+      </button>
+    </section>
 
-    <div class="secondary-grid">
-      <el-card
-        v-for="item in secondaryStats"
-        :key="item.label"
-        shadow="never"
-        class="mini-card"
-      >
-        <div class="mini-label">{{ item.label }}</div>
-        <div class="mini-value">{{ item.value }}</div>
+    <!-- 数据可视化 + 快捷入口 -->
+    <section class="analytics-grid">
+      <el-card shadow="never" class="panel-card chart-card">
+        <template #header>
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span>热门文章浏览分布</span>
+              <small>按最近文章浏览量排行</small>
+            </div>
+            <el-button text type="primary" size="small" @click="router.push('/articles')">文章管理</el-button>
+          </div>
+        </template>
+        <div v-if="dashboard.recent_articles.length" ref="chartRef" class="chart-box" />
+        <el-empty v-else description="暂无文章浏览数据" :image-size="64" />
       </el-card>
-    </div>
 
-    <div class="content-grid">
+      <el-card shadow="never" class="panel-card summary-card">
+        <template #header>
+          <div class="panel-header">
+            <span>站点运行概览</span>
+          </div>
+        </template>
+
+        <div class="summary-metrics">
+          <div class="summary-row" @click="router.push('/articles')">
+            <span>累计总浏览量</span>
+            <strong>{{ formatNumber(dashboard.view_count_total) }}</strong>
+          </div>
+          <div class="summary-row" @click="router.push('/categories')">
+            <span>内容栏目总数</span>
+            <strong>{{ dashboard.category_count || 0 }}</strong>
+          </div>
+          <div class="summary-row" @click="router.push('/admins')">
+            <span>后台管理员数</span>
+            <strong>{{ dashboard.admin_count || 0 }}</strong>
+          </div>
+        </div>
+
+        <div class="quick-links">
+          <div class="quick-links__title">常用入口</div>
+          <div class="quick-links__grid">
+            <button type="button" class="quick-chip" @click="router.push('/categories')">
+              <el-icon><FolderOpened /></el-icon>
+              <span>栏目管理</span>
+            </button>
+            <button type="button" class="quick-chip" @click="router.push('/comments')">
+              <el-icon><ChatDotSquare /></el-icon>
+              <span>评论审核</span>
+            </button>
+            <button type="button" class="quick-chip" @click="router.push('/uploads')">
+              <el-icon><Picture /></el-icon>
+              <span>文件素材</span>
+            </button>
+            <button type="button" class="quick-chip" @click="router.push('/system-logs')">
+              <el-icon><Document /></el-icon>
+              <span>系统日志</span>
+            </button>
+          </div>
+        </div>
+      </el-card>
+    </section>
+
+    <!-- 最近文章 + 最新评论 -->
+    <section class="content-grid">
       <el-card shadow="never" class="panel-card">
         <template #header>
           <div class="panel-header">
             <span>最近文章</span>
-            <el-button text type="primary" @click="$router.push('/admin/articles')">查看全部</el-button>
+            <el-button text type="primary" size="small" @click="router.push('/articles')">查看全部</el-button>
           </div>
         </template>
 
         <el-table
           :data="dashboard.recent_articles"
           size="small"
-          border
           empty-text="暂无文章数据"
         >
-          <el-table-column prop="title" label="标题" min-width="220" show-overflow-tooltip />
-          <el-table-column prop="view_count" label="浏览量" width="90" align="center" />
-          <el-table-column label="状态" width="90" align="center">
+          <el-table-column label="标题" min-width="220" show-overflow-tooltip>
             <template #default="{ row }">
-              <el-tag :type="Number(row.status) === 1 ? 'success' : 'warning'" size="small" effect="plain">
+              <button
+                type="button"
+                class="table-link"
+                @click="router.push(`/articles/edit/${row.id}`)"
+              >
+                {{ row.title }}
+              </button>
+            </template>
+          </el-table-column>
+          <el-table-column prop="view_count" label="浏览" width="80" align="center" />
+          <el-table-column label="状态" width="84" align="center">
+            <template #default="{ row }">
+              <el-tag :type="Number(row.status) === 1 ? 'success' : 'warning'" size="small" effect="light">
                 {{ Number(row.status) === 1 ? '已发布' : '草稿' }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="发布时间" width="120" align="center">
+          <el-table-column label="发布日期" width="110" align="center">
             <template #default="{ row }">
-              {{ formatDate(row.published_at || row.created_at) }}
+              <span class="muted-text">{{ formatDate(row.published_at || row.created_at) }}</span>
             </template>
           </el-table-column>
         </el-table>
@@ -90,11 +158,11 @@
         <template #header>
           <div class="panel-header">
             <span>最新评论</span>
-            <el-button text type="primary" @click="$router.push('/admin/comments')">查看全部</el-button>
+            <el-button text type="primary" size="small" @click="router.push('/comments')">查看全部</el-button>
           </div>
         </template>
 
-        <div class="comment-list" v-if="dashboard.recent_comments.length">
+        <div v-if="dashboard.recent_comments.length" class="comment-list">
           <div
             v-for="item in dashboard.recent_comments"
             :key="item.id"
@@ -104,62 +172,47 @@
               {{ (item.user?.nickname || item.user?.username || 'U').slice(0, 1).toUpperCase() }}
             </div>
             <div class="comment-body">
-              <div class="comment-user">{{ item.user?.nickname || item.user?.username || '匿名用户' }}</div>
+              <div class="comment-head">
+                <span class="comment-user">{{ item.user?.nickname || item.user?.username || '匿名用户' }}</span>
+                <span class="comment-time">{{ formatDateTime(item.created_at) }}</span>
+              </div>
               <div class="comment-content">{{ item.content }}</div>
-              <div class="comment-time">{{ formatDateTime(item.created_at) }}</div>
             </div>
           </div>
         </div>
-        <el-empty v-else description="暂无评论数据" :image-size="68" />
+        <el-empty v-else description="暂无评论数据" :image-size="64" />
       </el-card>
-    </div>
-
-    <el-card shadow="never" class="quick-card">
-      <template #header>
-        <div class="panel-header">
-          <span>快捷操作</span>
-        </div>
-      </template>
-
-      <div class="quick-grid">
-        <div class="quick-item" @click="$router.push('/admin/articles/create')">
-          <el-icon :size="20"><EditPen /></el-icon>
-          <span>发布文章</span>
-        </div>
-        <div class="quick-item" @click="$router.push('/admin/tutorials/create')">
-          <el-icon :size="20"><Notebook /></el-icon>
-          <span>新建教程</span>
-        </div>
-        <div class="quick-item" @click="$router.push('/admin/categories')">
-          <el-icon :size="20"><FolderOpened /></el-icon>
-          <span>管理栏目</span>
-        </div>
-        <div class="quick-item" @click="$router.push('/admin/settings')">
-          <el-icon :size="20"><Setting /></el-icon>
-          <span>系统设置</span>
-        </div>
-      </div>
-    </el-card>
+    </section>
   </div>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import * as echarts from 'echarts'
 import {
   ChatDotSquare,
   Document,
   EditPen,
   FolderOpened,
+  MagicStick,
   Notebook,
+  Picture,
   Setting,
   User,
-  View,
 } from '@element-plus/icons-vue'
 import { adminApi } from '../../api'
 import { useAdminStore } from '../../stores/admin'
+import { useThemeStore } from '../../stores/theme'
 
+const router = useRouter()
 const adminStore = useAdminStore()
+const themeStore = useThemeStore()
+
+const chartRef = ref(null)
+let chartInstance = null
+let resizeHandler = null
 
 const dashboard = reactive({
   article_count: 0,
@@ -174,58 +227,127 @@ const dashboard = reactive({
 })
 
 const currentDate = new Date().toLocaleDateString('zh-CN', {
-  year: 'numeric',
   month: 'long',
   day: 'numeric',
-  weekday: 'long',
+  weekday: 'short',
 })
 const currentTime = ref('')
 let timer = null
 
 const primaryStats = computed(() => ([
   {
-    label: '文章数量',
-    value: dashboard.article_count || 0,
+    label: '文章总数',
+    value: formatNumber(dashboard.article_count),
+    hint: `总浏览 ${formatNumber(dashboard.view_count_total)} · 点击管理`,
     icon: Document,
-    color: '#4f6ef7',
-    bgColor: 'rgba(79, 110, 247, 0.12)',
+    color: '#2563eb',
+    bgColor: 'rgba(37, 99, 235, 0.12)',
+    to: '/articles',
   },
   {
-    label: '教程数量',
-    value: dashboard.tutorial_count || 0,
+    label: '教程专栏',
+    value: formatNumber(dashboard.tutorial_count),
+    hint: `共 ${dashboard.category_count || 0} 个栏目 · 点击管理`,
     icon: Notebook,
-    color: '#06b6d4',
-    bgColor: 'rgba(6, 182, 212, 0.12)',
+    color: '#0ea5e9',
+    bgColor: 'rgba(14, 165, 233, 0.12)',
+    to: '/tutorials',
   },
   {
-    label: '会员数量',
-    value: dashboard.user_count || 0,
+    label: '注册会员',
+    value: formatNumber(dashboard.user_count),
+    hint: '查看用户列表与状态',
     icon: User,
     color: '#10b981',
     bgColor: 'rgba(16, 185, 129, 0.12)',
+    to: '/users',
   },
   {
-    label: '评论数量',
-    value: dashboard.comment_count || 0,
+    label: '互动评论',
+    value: formatNumber(dashboard.comment_count),
+    hint: '进入评论审核与管理',
     icon: ChatDotSquare,
     color: '#f59e0b',
     bgColor: 'rgba(245, 158, 11, 0.12)',
+    to: '/comments',
   },
 ]))
 
-const secondaryStats = computed(() => ([
-  { label: '总浏览量', value: formatNumber(dashboard.view_count_total || 0) },
-  { label: '管理员数量', value: dashboard.admin_count || 0 },
-  { label: '栏目数量', value: dashboard.category_count || 0 },
-]))
+function renderChart() {
+  if (!chartRef.value || !dashboard.recent_articles.length) return
+  if (!chartInstance) {
+    chartInstance = echarts.init(chartRef.value)
+  }
+
+  const isDark = themeStore.isDark
+  const topArticles = [...dashboard.recent_articles]
+    .slice(0, 7)
+    .sort((a, b) => Number(b.view_count || 0) - Number(a.view_count || 0))
+
+  const labels = topArticles.map((item) => {
+    const title = String(item.title || '未命名')
+    return title.length > 10 ? `${title.slice(0, 10)}…` : title
+  })
+  const values = topArticles.map((item) => Number(item.view_count || 0))
+
+  chartInstance.setOption({
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      backgroundColor: isDark ? '#1e293b' : '#ffffff',
+      borderColor: isDark ? '#334155' : '#e2e8f0',
+      textStyle: { color: isDark ? '#f1f5f9' : '#0f172a', fontSize: 12 },
+    },
+    grid: { left: 10, right: 16, top: 18, bottom: 8, containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: labels,
+      axisLine: { lineStyle: { color: isDark ? '#334155' : '#e2e8f0' } },
+      axisLabel: {
+        color: isDark ? '#94a3b8' : '#64748b',
+        fontSize: 11,
+        interval: 0,
+      },
+    },
+    yAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: isDark ? 'rgba(148,163,184,0.1)' : '#f1f5f9' } },
+      axisLabel: { color: isDark ? '#94a3b8' : '#64748b', fontSize: 11 },
+    },
+    series: [
+      {
+        name: '浏览量',
+        type: 'bar',
+        barMaxWidth: 32,
+        data: values,
+        itemStyle: {
+          borderRadius: [6, 6, 0, 0],
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: '#2563eb' },
+            { offset: 1, color: '#38bdf8' },
+          ]),
+        },
+      },
+    ],
+  })
+}
+
+watch(() => themeStore.isDark, () => {
+  nextTick(renderChart)
+})
 
 onMounted(async () => {
   updateClock()
   timer = setInterval(updateClock, 1000)
 
+  resizeHandler = () => chartInstance?.resize()
+  window.addEventListener('resize', resizeHandler)
+
   try {
     const res = await adminApi.getDashboard()
     Object.assign(dashboard, res.data || {})
+    await nextTick()
+    renderChart()
   } catch (error) {
     ElMessage.error(error?.message || '获取控制台数据失败')
   }
@@ -233,20 +355,22 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   if (timer) clearInterval(timer)
+  if (resizeHandler) window.removeEventListener('resize', resizeHandler)
+  chartInstance?.dispose()
+  chartInstance = null
 })
 
 function updateClock() {
   currentTime.value = new Date().toLocaleTimeString('zh-CN', {
     hour: '2-digit',
     minute: '2-digit',
-    second: '2-digit',
   })
 }
 
 function formatNumber(value) {
   const num = Number(value || 0)
   if (num >= 10000) return `${(num / 10000).toFixed(1)}w`
-  return num
+  return num.toLocaleString('zh-CN')
 }
 
 function formatDate(value) {
@@ -264,136 +388,122 @@ function formatDateTime(value) {
 .dashboard-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--layout-gap, 12px);
 }
 
-.welcome-card,
-.panel-card,
-.quick-card,
-.stat-card,
-.mini-card {
-  border-radius: 18px;
-}
-
-.welcome-main {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.welcome-kicker {
-  font-size: 13px;
-  color: var(--el-color-primary);
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-
-.welcome-title {
-  margin: 0 0 8px;
-  font-size: 28px;
-  line-height: 1.2;
-  color: var(--el-text-color-primary);
-}
-
-.welcome-subtitle {
-  margin: 0;
-  color: var(--el-text-color-secondary);
-  font-size: 14px;
-}
-
-.welcome-meta {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-.meta-item {
-  min-width: 112px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: var(--el-fill-color-light);
-}
-
-.meta-label {
-  display: block;
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-  margin-bottom: 6px;
-}
-
-.meta-value {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--el-text-color-primary);
-}
-
-.status-ok {
-  color: var(--el-color-success);
-}
-
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.stat-card :deep(.el-card__body),
-.mini-card :deep(.el-card__body) {
-  padding: 20px;
-}
-
-.stat-head {
+.hero-bar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 16px 20px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--shell-border);
+  border-radius: var(--layout-radius);
+  box-shadow: var(--shadow-card);
 }
 
-.stat-icon {
-  width: 42px;
-  height: 42px;
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  margin-bottom: 4px;
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-success);
+  box-shadow: 0 0 0 3px var(--color-success-bg);
+}
+
+.hero-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-text);
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--layout-gap, 12px);
+}
+
+.kpi-card {
+  text-align: left;
+  padding: 16px 18px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--shell-border);
+  border-radius: var(--layout-radius);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+
+  &:hover {
+    border-color: var(--color-primary-light);
+    transform: translateY(-1px);
+  }
+}
+
+.kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.kpi-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
 }
 
-.stat-label {
-  color: var(--el-text-color-secondary);
-  font-size: 14px;
-}
-
-.stat-value {
-  font-size: 30px;
-  line-height: 1;
+.kpi-value {
+  font-size: 26px;
   font-weight: 700;
-  color: var(--el-text-color-primary);
+  line-height: 1.15;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 6px;
 }
 
-.secondary-grid {
+.kpi-foot {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.analytics-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--layout-gap, 12px);
 }
 
-.mini-label {
-  color: var(--el-text-color-secondary);
-  font-size: 13px;
-  margin-bottom: 8px;
-}
-
-.mini-value {
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--el-text-color-primary);
-}
-
-.content-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 16px;
+.chart-box {
+  width: 100%;
+  height: 230px;
 }
 
 .panel-header {
@@ -401,36 +511,151 @@ function formatDateTime(value) {
   align-items: center;
   justify-content: space-between;
   width: 100%;
+  font-size: 14px;
   font-weight: 600;
+  color: var(--color-text);
+}
+
+.panel-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+
+  small {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--color-text-muted);
+  }
+}
+
+.summary-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--color-bg-soft);
+  border: 1px solid var(--color-border-light);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--color-primary-light);
+  }
+
+  span {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+  }
+
+  strong {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.quick-links__title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  margin-bottom: 8px;
+}
+
+.quick-links__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.quick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-card);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    border-color: var(--color-primary-light);
+    background: var(--color-primary-bg);
+    color: var(--color-primary);
+  }
+}
+
+.content-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--layout-gap, 12px);
+}
+
+.table-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--color-primary);
+  }
+}
+
+.muted-text {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .comment-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .comment-item {
   display: flex;
-  gap: 12px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--el-border-color-lighter);
-}
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-border-light);
 
-.comment-item:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
+  &:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
 }
 
 .comment-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--el-color-primary-light-8);
-  color: var(--el-color-primary);
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--color-primary-bg);
+  color: var(--color-primary);
   display: flex;
   align-items: center;
   justify-content: center;
+  font-size: 13px;
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -440,94 +665,52 @@ function formatDateTime(value) {
   flex: 1;
 }
 
-.comment-user {
-  font-weight: 600;
-  color: var(--el-text-color-primary);
-  margin-bottom: 4px;
+.comment-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
 }
 
-.comment-content {
-  color: var(--el-text-color-regular);
-  font-size: 14px;
-  line-height: 1.6;
-  margin-bottom: 4px;
-  word-break: break-all;
+.comment-user {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
 }
 
 .comment-time {
-  color: var(--el-text-color-secondary);
-  font-size: 12px;
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
 }
 
-.quick-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.quick-item {
-  padding: 18px 14px;
-  border-radius: 14px;
-  border: 1px solid var(--el-border-color);
-  background: var(--el-fill-color-blank);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  transition: 0.18s ease;
-  color: var(--el-color-primary);
-}
-
-.quick-item:hover {
-  border-color: var(--el-color-primary-light-5);
-  background: var(--el-color-primary-light-9);
-}
-
-.quick-item span {
-  color: var(--el-text-color-primary);
+.comment-content {
+  color: var(--color-text-secondary);
   font-size: 13px;
-  font-weight: 500;
+  line-height: 1.5;
+  word-break: break-word;
 }
 
-@media (max-width: 1280px) {
-  .stat-grid {
+@media (max-width: 1200px) {
+  .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .secondary-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
+  .analytics-grid,
   .content-grid {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 900px) {
-  .welcome-main {
+@media (max-width: 768px) {
+  .hero-bar {
     flex-direction: column;
+    align-items: flex-start;
   }
 
-  .welcome-meta {
-    justify-content: flex-start;
-  }
-
-  .secondary-grid,
-  .quick-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 640px) {
-  .stat-grid,
-  .secondary-grid,
-  .quick-grid {
+  .kpi-grid {
     grid-template-columns: 1fr;
-  }
-
-  .welcome-title {
-    font-size: 24px;
   }
 }
 </style>

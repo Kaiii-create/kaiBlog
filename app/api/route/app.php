@@ -35,6 +35,7 @@ Route::get('ads', 'AdController/index');
 
 Route::get('sitemap.xml', 'SeoController/sitemap');
 Route::get('robots.txt', 'SeoController/robots');
+Route::get('seo/render', 'SeoController/render');
 Route::get('seo/:type/:id', 'SeoController/info');
 Route::get('seo/:type', 'SeoController/info');
 

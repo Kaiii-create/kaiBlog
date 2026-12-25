@@ -26,6 +26,19 @@ export default defineConfig(({ mode }) => {
         '/uploads': { target: proxyTarget, changeOrigin: true },
       },
     },
-    build: { outDir: 'dist' },
+    build: {
+      outDir: 'dist',
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules/md-editor-v3')) return 'md-editor'
+            if (id.includes('node_modules/element-plus')) return 'element-plus'
+            if (id.includes('node_modules/vue') || id.includes('node_modules/pinia') || id.includes('node_modules/vue-router')) {
+              return 'vue-vendor'
+            }
+          },
+        },
+      },
+    },
   }
 })

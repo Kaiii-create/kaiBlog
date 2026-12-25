@@ -1,41 +1,65 @@
 <template>
   <article class="article-card glass-card" @click="goDetail">
-    <div class="card-cover" :class="{ empty: !article.cover }">
-      <img v-if="article.cover" :src="article.cover" :alt="article.title" />
-      <div v-else class="cover-fallback">
-        <span>{{ firstLetter }}</span>
+    <div class="card-cover" :class="{ 'is-fallback': usingFallback }">
+      <img
+        :src="coverSrc"
+        :alt="article.title"
+        loading="lazy"
+        decoding="async"
+        @error="handleCoverError"
+      />
+      <div class="cover-scrim" aria-hidden="true"></div>
+
+      <div v-if="hasFlags" class="card-flags">
+        <span v-if="Number(article.is_top) === 1" class="flag flag-top">置顶</span>
+        <span v-if="Number(article.is_recommend) === 1" class="flag flag-rec">精选</span>
+      </div>
+
+      <div class="cover-overlay">
+        <div v-if="categoryName || tags.length" class="cover-taxonomy">
+          <span v-if="categoryName" class="cover-category">{{ categoryName }}</span>
+          <span v-for="tag in tags" :key="tag.id || tag.name" class="cover-tag">
+            # {{ tag.name || tag }}
+          </span>
+        </div>
+        <h3 class="cover-title">{{ article.title }}</h3>
       </div>
     </div>
 
     <div class="card-body">
-      <div class="card-flags">
-        <span v-if="Number(article.is_top) === 1" class="flag danger">置顶</span>
-        <span v-if="Number(article.is_recommend) === 1" class="flag warm">推荐</span>
-      </div>
-
-      <h3 class="card-title">{{ article.title }}</h3>
-      <p class="card-summary">{{ article.summary || '暂无摘要。' }}</p>
+      <p class="card-summary">{{ article.summary || '点击阅读全文，查看详细记录与实践总结。' }}</p>
 
       <div class="card-footer">
         <div class="meta-row">
-          <span>{{ formatDate(article.published_at) }}</span>
-          <span>{{ article.view_count || 0 }} 次阅读</span>
-          <span v-if="typeof article.like_count !== 'undefined'">{{ article.like_count }} 喜欢</span>
-        </div>
-
-        <div v-if="tags.length" class="tag-row">
-          <span v-for="tag in tags" :key="tag.id || tag.name" class="tag-chip">
-            {{ tag.name || tag }}
+          <span class="meta-item">
+            <Calendar :size="13" aria-hidden="true" />
+            {{ formatDate(article.published_at) }}
+          </span>
+          <span class="meta-item">
+            <Eye :size="13" aria-hidden="true" />
+            {{ article.view_count || 0 }}
+          </span>
+          <span v-if="typeof article.like_count !== 'undefined'" class="meta-item">
+            <Heart :size="13" aria-hidden="true" />
+            {{ article.like_count }}
           </span>
         </div>
+
+        <span class="read-more" aria-hidden="true">
+          阅读
+          <ArrowUpRight :size="14" />
+        </span>
       </div>
     </div>
   </article>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { ArrowUpRight, Calendar, Eye, Heart } from 'lucide-vue-next'
+import { resolveAssetUrl } from '../api'
+import { getFallbackCover } from '../utils/defaultCovers'
 
 const props = defineProps({
   article: {
@@ -45,9 +69,31 @@ const props = defineProps({
 })
 
 const router = useRouter()
+const coverFailed = ref(false)
 
-const firstLetter = computed(() => (props.article.title || 'A').slice(0, 1).toUpperCase())
-const tags = computed(() => Array.isArray(props.article.tags) ? props.article.tags.slice(0, 3) : [])
+const fallbackCover = computed(() => getFallbackCover(props.article))
+const resolvedCustomCover = computed(() => {
+  const raw = props.article.cover
+  if (!raw || coverFailed.value) return ''
+  return resolveAssetUrl(raw)
+})
+const usingFallback = computed(() => !resolvedCustomCover.value)
+const coverSrc = computed(() => resolvedCustomCover.value || fallbackCover.value)
+
+const categoryName = computed(() => props.article.category?.name || props.article.category_name || '')
+const tags = computed(() => (Array.isArray(props.article.tags) ? props.article.tags.slice(0, 2) : []))
+const hasFlags = computed(() => Number(props.article.is_top) === 1 || Number(props.article.is_recommend) === 1)
+
+watch(
+  () => props.article.cover,
+  () => {
+    coverFailed.value = false
+  }
+)
+
+function handleCoverError() {
+  coverFailed.value = true
+}
 
 function goDetail() {
   const target = props.article.id
@@ -67,106 +113,189 @@ function formatDate(value) {
   cursor: pointer;
   display: flex;
   flex-direction: column;
+  height: 100%;
+
+  &:hover {
+    transform: translateY(-4px);
+
+    .card-cover img {
+      transform: scale(1.06);
+    }
+
+    .cover-scrim {
+      opacity: 0.96;
+    }
+
+    .read-more {
+      color: var(--color-primary);
+      transform: translateX(2px);
+    }
+  }
 }
 
 .card-cover {
-  height: 190px;
-  background: linear-gradient(135deg, rgba(15, 130, 255, 0.18), rgba(48, 207, 208, 0.08));
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--color-bg-elevated);
+
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
-.cover-fallback {
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  span {
-    font-size: 3rem;
-    font-weight: 800;
-    color: rgba(255, 255, 255, 0.9);
-  }
-}
-
-.card-body {
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  flex: 1;
+.cover-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.06) 0%,
+    rgba(15, 23, 42, 0.16) 42%,
+    rgba(15, 31, 66, 0.78) 100%
+  );
+  transition: opacity 0.25s ease;
+  pointer-events: none;
 }
 
 .card-flags {
+  position: absolute;
+  top: 12px;
+  left: 12px;
   display: flex;
-  gap: 8px;
+  gap: 6px;
+  z-index: 2;
 }
 
 .flag {
   display: inline-flex;
   align-items: center;
-  padding: 5px 10px;
+  padding: 4px 10px;
   border-radius: 999px;
-  font-size: 0.76rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.flag-top {
+  background: rgba(37, 99, 235, 0.92);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+
+.flag-rec {
+  background: rgba(255, 255, 255, 0.9);
+  color: #1d4ed8;
+  border: 1px solid rgba(37, 99, 235, 0.2);
+}
+
+.cover-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 16px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cover-taxonomy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cover-category {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.88);
+  color: #ffffff;
+  font-size: 0.72rem;
   font-weight: 600;
-  color: #fff;
+  backdrop-filter: blur(6px);
 }
 
-.danger {
-  background: linear-gradient(135deg, #f45b69, #d7263d);
+.cover-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 0.7rem;
+  backdrop-filter: blur(6px);
 }
 
-.warm {
-  background: linear-gradient(135deg, #ffb347, #ff7b54);
-}
-
-.card-title {
+.cover-title {
   font-size: 1.08rem;
-  line-height: 1.45;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(15, 23, 42, 0.35);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
+.card-body {
+  padding: 14px 18px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
 .card-summary {
   color: var(--color-text-secondary);
-  line-height: 1.7;
+  font-size: 0.86rem;
+  line-height: 1.62;
   flex: 1;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
 .card-footer {
-  padding-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
   border-top: 1px solid var(--color-border);
 }
 
 .meta-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
-  font-size: 0.82rem;
+  font-size: 0.76rem;
   color: var(--color-text-muted);
 }
 
-.tag-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+.meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.tag-chip {
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: var(--color-bg-elevated);
-  color: var(--color-primary-light);
-  font-size: 0.76rem;
+.read-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  flex-shrink: 0;
+  transition: color 0.2s ease, transform 0.2s ease;
 }
 </style>
